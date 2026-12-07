@@ -1,13 +1,13 @@
 from dataclasses import dataclass
 
 from app.models.auth.data import AuthorizationScope
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 
 
 @dataclass(frozen=True)
 class AuthenticationClaims:
-    organization_id: Oin
-    client_organization_id: Oin
+    organization_id: ExternalId
+    client_organization_id: ExternalId
     client_common_name: str
 
 

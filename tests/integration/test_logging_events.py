@@ -15,7 +15,7 @@ from jwcrypto import jwk
 
 from app.exceptions.pseudonym import PseudonymOperationError
 from app.logging.events import Log
-from app.models.oin import RecipientOrganizationOin
+from app.models.external_id import RecipientOrganization
 from app.models.requests.oprf import BlindRequest
 from app.services.hsm.client import HsmClient
 from app.services.oprf.evaluators import HsmOprfEvaluator, LocalOprfEvaluator
@@ -125,7 +125,7 @@ def pub_key() -> jwk.JWK:
 def _blind_request(encrypted_personal_id: str) -> BlindRequest:
     return BlindRequest(
         encryptedPersonalId=encrypted_personal_id,
-        recipientOrganization=RecipientOrganizationOin("oin:00000099000000001000"),
+        recipientOrganization=RecipientOrganization("oin:00000099000000001000"),
         recipientScope="nvi",
     )
 

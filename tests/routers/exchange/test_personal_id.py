@@ -13,25 +13,25 @@ from app.exceptions.pseudonym import (
 )
 from app.logging.events import Log
 from app.models.auth.data import AuthorizationScope
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 from app.models.personal_id import PersonalId
 from app.services.organization_public_key_service import OrganizationPublicKeyService
 from app.services.reversible.service import ReversedPseudonym
-from tests.conftest import create_organization, oin_of, setup_org_and_key
+from tests.conftest import create_organization, setup_org_and_key
 
 LOGGER = "app.routers.exchange.personal_id"
 
 
 @pytest.fixture
 def valid_personal_id_headers(
-    valid_organization_id_2: Oin,
-    valid_client_organization_id: Oin,
+    valid_organization_id_2: ExternalId,
+    valid_client_organization_id: ExternalId,
     valid_client_common_name: str,
     expected_audiences: list[str],
 ) -> dict[str, str]:
     return {
-        "x-gf-sub": valid_organization_id_2.value,
-        "x-gf-act-sub": valid_client_organization_id.value,
+        "x-gf-sub": valid_organization_id_2.identifier,
+        "x-gf-act-sub": valid_client_organization_id.identifier,
         "x-gf-act-cn": valid_client_common_name,
         "x-gf-audience": "".join(expected_audiences),
         "x-gf-scope": AuthorizationScope.PSEUDONYM.value,
@@ -46,7 +46,7 @@ def test_post_personal_id_should_return_jwe(
     organization_public_key_service: OrganizationPublicKeyService,
     mock_personal_id: PersonalId,
     valid_personal_id_headers: dict[str, str],
-    valid_client_organization_id: Oin,
+    valid_client_organization_id: ExternalId,
 ) -> None:
     # Set up a public key for the scope
     setup_org_and_key(
@@ -58,7 +58,7 @@ def test_post_personal_id_should_return_jwe(
     # Mock the service to return a valid reversed pseudonym
     mock_reversed = ReversedPseudonym(
         personal_id=mock_personal_id,
-        recipient_organization=f"oin:{oin_of(org_with_personal_id_type).value}",
+        recipient_organization=str(org_with_personal_id_type.external_id),
         recipient_scope="test_scope",
         version=1,
         current_version=1,
@@ -67,7 +67,7 @@ def test_post_personal_id_should_return_jwe(
 
     request_body = {
         "reversiblePseudonym": "pseudonym:reversible:dGVzdA==",
-        "recipientOrganization": f"oin:{oin_of(org_with_personal_id_type).value}",
+        "recipientOrganization": str(org_with_personal_id_type.external_id),
         "recipientScope": "test_scope",
     }
 
@@ -112,7 +112,7 @@ def test_post_personal_id_should_audit_a_pseudonym_from_a_version_in_grace(
     )
     mock_reverse.return_value = ReversedPseudonym(
         personal_id=mock_personal_id,
-        recipient_organization=f"oin:{oin_of(org_with_personal_id_type).value}",
+        recipient_organization=str(org_with_personal_id_type.external_id),
         recipient_scope="test_scope",
         version=1,
         current_version=2,
@@ -120,7 +120,7 @@ def test_post_personal_id_should_audit_a_pseudonym_from_a_version_in_grace(
 
     request_body = {
         "reversiblePseudonym": "pseudonym:reversible:dGVzdA==",
-        "recipientOrganization": f"oin:{oin_of(org_with_personal_id_type).value}",
+        "recipientOrganization": str(org_with_personal_id_type.external_id),
         "recipientScope": "test_scope",
     }
 
@@ -163,7 +163,7 @@ def test_post_personal_id_should_return_500_when_crypto_failure(
 
     request_body = {
         "reversiblePseudonym": "pseudonym:reversible:dGVzdA==",
-        "recipientOrganization": f"oin:{oin_of(org_with_personal_id_type).value}",
+        "recipientOrganization": str(org_with_personal_id_type.external_id),
         "recipientScope": "test_scope",
     }
 
@@ -198,7 +198,7 @@ def test_post_personal_id_should_return_400_when_invalid_pseudonym(
 
     request_body = {
         "reversiblePseudonym": "invalid_pseudonym",
-        "recipientOrganization": f"oin:{oin_of(org_with_personal_id_type).value}",
+        "recipientOrganization": str(org_with_personal_id_type.external_id),
         "recipientScope": "test_scope",
     }
 
@@ -230,7 +230,7 @@ def test_post_personal_id_should_return_403_when_missing_scope(
 
     request_body = {
         "reversiblePseudonym": "pseudonym:reversible:dGVzdA==",
-        "recipientOrganization": f"oin:{oin_of(org_with_personal_id_type).value}",
+        "recipientOrganization": str(org_with_personal_id_type.external_id),
         "recipientScope": "test_scope",
     }
 
@@ -250,7 +250,7 @@ def test_post_personal_id_should_return_403_when_sender_may_not_request_it(
 ) -> None:
     request_body = {
         "reversiblePseudonym": "pseudonym:reversible:dGVzdA==",
-        "recipientOrganization": f"oin:{oin_of(org_with_reversible_pseudonym_type).value}",
+        "recipientOrganization": str(org_with_reversible_pseudonym_type.external_id),
         "recipientScope": "test_scope",
     }
 
@@ -278,7 +278,7 @@ def test_post_personal_id_should_return_404_when_recipient_may_not_receive_it(
     client: TestClient,
     db_session: DbSession,
     org_with_personal_id_type: OrganizationEntity,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
     valid_personal_id_headers: dict[str, str],
 ) -> None:
     if recipient_exists:
@@ -286,7 +286,7 @@ def test_post_personal_id_should_return_404_when_recipient_may_not_receive_it(
 
     request_body = {
         "reversiblePseudonym": "pseudonym:reversible:dGVzdA==",
-        "recipientOrganization": f"oin:{valid_organization_id.value}",
+        "recipientOrganization": str(valid_organization_id),
         "recipientScope": "test_scope",
     }
 
@@ -314,7 +314,7 @@ def test_post_personal_id_should_return_404_when_no_public_key_for_scope(
     # Don't set up a public key for the scope - this should trigger 404
     request_body = {
         "reversiblePseudonym": "pseudonym:reversible:dGVzdA==",
-        "recipientOrganization": f"oin:{oin_of(org_with_personal_id_type).value}",
+        "recipientOrganization": str(org_with_personal_id_type.external_id),
         "recipientScope": "non_existent_scope",
     }
 
@@ -349,7 +349,7 @@ def test_post_personal_id_should_return_410_when_key_version_destroyed(
 
     request_body = {
         "reversiblePseudonym": "pseudonym:reversible:dGVzdA==",
-        "recipientOrganization": f"oin:{oin_of(org_with_personal_id_type).value}",
+        "recipientOrganization": str(org_with_personal_id_type.external_id),
         "recipientScope": "test_scope",
     }
 

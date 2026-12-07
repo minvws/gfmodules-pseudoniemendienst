@@ -26,7 +26,7 @@ sequenceDiagram
 
     Client->>Router: POST /oprf/eval<br/>{encryptedPersonalId, recipientOrganization, recipientScope}
 
-    Note over Router: recipientOrganization must start with "oin:"
+    Note over Router: recipientOrganization must be oin:, ura: or kvk:
     alt invalid prefix
         Router-->>Client: 400 Invalid recipient organization
     end
@@ -58,7 +58,7 @@ sequenceDiagram
         Ver-->>OPRF: active versions
         Note over OPRF: filter by OIN -> sorted version numbers<br/>(error if none active)
         loop for each active version v
-            OPRF->>HSM: POST /oprf/evaluate<br/>label "oin-<org>-v<v>", blinded_point
+            OPRF->>HSM: POST /oprf/evaluate<br/>label "<type>-<id>-oprf-v<v>", blinded_point
             HSM-->>OPRF: result (eval bytes for v)
         end
     else local key

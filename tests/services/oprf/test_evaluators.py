@@ -8,24 +8,23 @@ from app.db.models.hsm_key_versions import HsmKeyVersionEntity
 from app.db.models.organization import OrganizationEntity
 from app.db.session import DbSession
 from app.exceptions.access import RecipientNotFoundError
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 from app.services.oprf.evaluators import (
     HsmOprfEvaluator,
     LocalOprfEvaluator,
     OprfHsmKeyLabel,
 )
-from tests.conftest import oin_of
 
 
-def test_label_str_should_format_correctly(valid_organization_id: Oin) -> None:
-    label = OprfHsmKeyLabel(oin=valid_organization_id, version=1)
+def test_label_str_should_format_correctly(valid_organization_id: ExternalId) -> None:
+    label = OprfHsmKeyLabel(organization=valid_organization_id, version=1)
 
-    assert str(label) == f"oin-{valid_organization_id.value}-oprf-v1"
+    assert str(label) == f"oin-{valid_organization_id.identifier}-oprf-v1"
 
 
 def test_local_oprf_evaluator_evaluate_should_return_dict_with_version_1(
     local_oprf_evaluator: LocalOprfEvaluator,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     data = b"data to evaluate"
     _factor, input = pyoprf.blind(data)
@@ -39,7 +38,7 @@ def test_local_oprf_evaluator_evaluate_should_return_dict_with_version_1(
 
 def test_local_oprf_evaluator_destroy_should_return_false(
     local_oprf_evaluator: LocalOprfEvaluator,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     assert local_oprf_evaluator.destroy(valid_organization_id, 1) is False
 
@@ -53,7 +52,7 @@ def test_hsm_oprf_evaluator_evaluate_should_return_results_for_all_versions(
     mock_oprf_evaluate.return_value = b"test_evaluation_result"
 
     result = hsm_oprf_evaluator.evaluate(
-        oin_of(persisted_organization), b"test_blinded"
+        persisted_organization.external_id, b"test_blinded"
     )
 
     assert isinstance(result, dict)
@@ -83,7 +82,7 @@ def test_hsm_oprf_evaluator_evaluate_should_return_results_for_multiple_versions
     mock_oprf_evaluate.return_value = b"test_evaluation_result"
 
     result = hsm_oprf_evaluator.evaluate(
-        oin_of(persisted_organization), b"test_blinded"
+        persisted_organization.external_id, b"test_blinded"
     )
 
     assert isinstance(result, dict)
@@ -111,7 +110,7 @@ def test_hsm_oprf_evaluator_evaluate_should_generate_key_when_not_found(
     mock_generate_oprf_key.return_value = True
 
     result = hsm_oprf_evaluator.evaluate(
-        oin_of(persisted_organization), b"test_blinded"
+        persisted_organization.external_id, b"test_blinded"
     )
 
     assert isinstance(result, dict)
@@ -125,7 +124,7 @@ def test_hsm_oprf_evaluator_evaluate_should_generate_key_when_not_found(
 def test_hsm_oprf_evaluator_destroy_should_call_client(
     mock_destroy_if_present: MagicMock,
     hsm_oprf_evaluator: HsmOprfEvaluator,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     mock_destroy_if_present.return_value = True
 
@@ -133,7 +132,7 @@ def test_hsm_oprf_evaluator_destroy_should_call_client(
 
     assert result is True
     mock_destroy_if_present.assert_called_once_with(
-        f"oin-{valid_organization_id.value}-oprf-v1"
+        f"oin-{valid_organization_id.identifier}-oprf-v1"
     )
 
 
@@ -141,7 +140,7 @@ def test_hsm_oprf_evaluator_destroy_should_call_client(
 def test_hsm_oprf_evaluator_evaluate_should_raise_when_org_not_found(
     mock_oprf_evaluate: MagicMock,
     hsm_oprf_evaluator: HsmOprfEvaluator,
-    valid_organization_id_2: Oin,
+    valid_organization_id_2: ExternalId,
 ) -> None:
     with pytest.raises(RecipientNotFoundError):
         hsm_oprf_evaluator.evaluate(valid_organization_id_2, b"test_blinded")

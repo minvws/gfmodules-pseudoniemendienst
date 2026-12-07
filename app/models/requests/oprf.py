@@ -3,12 +3,12 @@ import binascii
 
 from pydantic import BaseModel, Field, field_validator
 
-from app.models.oin import RecipientOrganizationOin
+from app.models.external_id import RecipientOrganization
 
 
 class BlindRequest(BaseModel):
     encryptedPersonalId: str = Field(..., min_length=2)
-    recipientOrganization: RecipientOrganizationOin
+    recipientOrganization: RecipientOrganization
     recipientScope: str = Field(..., min_length=2)
 
     @field_validator("encryptedPersonalId")

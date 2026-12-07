@@ -27,7 +27,7 @@ from app.db.models.personal_id_type import PersonalIdTypeEntity
 from app.db.session import DbSession
 from app.enums.personal_id_type import PersonalIdType
 from app.models.auth.data import AuthorizationScope
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 from app.models.personal_id import PersonalId
 from app.routers.errors import (
     install_app_error_handler,
@@ -45,7 +45,6 @@ from tests.conftest import (
     ALL_SCOPES,
     JWT_ISSUER,
     decrypt_signed,
-    oin_of,
     setup_org_and_key,
 )
 
@@ -112,7 +111,7 @@ def reversible_pseudonym_app(
 
 @pytest.fixture
 def reversible_pseudonym_sender_org(
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
     db_session: DbSession,
 ) -> OrganizationEntity:
     """Sender organization with REVERSIBLE_PSEUDONYM request type and key versions.
@@ -122,7 +121,7 @@ def reversible_pseudonym_sender_org(
     # Check if organization already exists
     org = (
         db_session.session.query(OrganizationEntity)
-        .filter(OrganizationEntity.external_id == valid_organization_id.value)
+        .filter(OrganizationEntity.external_id == valid_organization_id.identifier)
         .first()
     )
 
@@ -182,7 +181,7 @@ def reversible_pseudonym_recipient_org(
 @pytest.fixture
 def reversible_pseudonym_headers(
     reversible_pseudonym_sender_org: OrganizationEntity,
-    valid_client_organization_id: Oin,
+    valid_client_organization_id: ExternalId,
     valid_client_common_name: str,
     expected_audiences: list[str],
 ) -> dict[str, str]:
@@ -196,8 +195,8 @@ def reversible_pseudonym_headers(
         - x-gf-scope: ALL_SCOPES
     """
     return {
-        "x-gf-sub": oin_of(reversible_pseudonym_sender_org).value,
-        "x-gf-act-sub": valid_client_organization_id.value,
+        "x-gf-sub": reversible_pseudonym_sender_org.external_id.identifier,
+        "x-gf-act-sub": valid_client_organization_id.identifier,
         "x-gf-act-cn": valid_client_common_name,
         "x-gf-audience": expected_audiences[0],
         "x-gf-scope": ALL_SCOPES,
@@ -213,7 +212,7 @@ def reversible_pseudonym_request_body(
     org, _ = reversible_pseudonym_recipient_org
     return {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{oin_of(org).value}",
+        "recipientOrganization": str(org.external_id),
         "recipientScope": TEST_SCOPE,
     }
 
@@ -240,7 +239,7 @@ def reversible_pseudonym_recipient_org_for_scope_test(
 
     # Create a new organization
     org = OrganizationEntity(
-        external_id=Oin("00000099000000009000"),  # New OIN
+        external_id=ExternalId("oin:00000099000000009000"),  # New OIN
         name="reversible pseudonym recipient org for scope test",
         receive_personal_id_types=list(personal_ids),
         request_personal_id_types=[],
@@ -297,7 +296,7 @@ def test_happy_path_returns_jwe_with_reversible_pseudonym(
 
     # Verify claims
     assert claims["subject"].startswith("pseudonym:reversible:")
-    assert claims["aud"] == f"oin:{oin_of(org).value}"
+    assert claims["aud"] == str(org.external_id)
     assert claims["scope"] == TEST_SCOPE
     assert claims["keyVersion"] == 1
     assert "extraVersions" not in claims
@@ -343,7 +342,7 @@ def test_with_jwt_signing_returns_signed_reversible_pseudonym(
     # Verify claims
     assert claims["iss"] == JWT_ISSUER
     assert claims["subject"].startswith("pseudonym:reversible:")
-    assert claims["aud"] == f"oin:{oin_of(org).value}"
+    assert claims["aud"] == str(org.external_id)
 
 
 def test_pseudonym_is_deterministic_and_accepts_both_personal_id_forms(
@@ -359,14 +358,14 @@ def test_pseudonym_is_deterministic_and_accepts_both_personal_id_forms(
     # Test with string-format personal ID (using mock_personal_id.as_str())
     string_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{oin_of(org).value}",
+        "recipientOrganization": str(org.external_id),
         "recipientScope": TEST_SCOPE,
     }
 
     # Test with dict-format personal ID (using mock_personal_id.as_dict())
     dict_body = {
         "personalId": mock_personal_id.as_dict(),
-        "recipientOrganization": f"oin:{oin_of(org).value}",
+        "recipientOrganization": str(org.external_id),
         "recipientScope": TEST_SCOPE,
     }
 
@@ -411,14 +410,14 @@ def test_scope_changes_the_pseudonym(
     # Request with scope "scope_a"
     body_one = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{oin_of(org).value}",
+        "recipientOrganization": str(org.external_id),
         "recipientScope": "scope_a",
     }
 
     # Request with scope "scope_b"
     body_other = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{oin_of(org).value}",
+        "recipientOrganization": str(org.external_id),
         "recipientScope": "scope_b",
     }
 
@@ -462,14 +461,14 @@ def test_pseudonym_differs_per_personal_id(
     # Request with first personal ID
     first_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{oin_of(org).value}",
+        "recipientOrganization": str(org.external_id),
         "recipientScope": TEST_SCOPE,
     }
 
     # Request with second personal ID
     second_body = {
         "personalId": mock_personal_id_2.as_str(),
-        "recipientOrganization": f"oin:{oin_of(org).value}",
+        "recipientOrganization": str(org.external_id),
         "recipientScope": TEST_SCOPE,
     }
 
@@ -521,7 +520,7 @@ def test_reversible_pseudonym_of_the_caller_is_accepted_as_input(
 ) -> None:
     """Tests that a reversible pseudonym from the caller's own organization is accepted as input."""
     # Get the sender org OIN from the headers
-    sender_oin = Oin(reversible_pseudonym_headers["x-gf-sub"])
+    sender_oin = ExternalId.with_oin_fallback(reversible_pseudonym_headers["x-gf-sub"])
     records = record_logs(LOGGER_NAME)
 
     # Generate a reversible pseudonym for the sender org
@@ -534,14 +533,14 @@ def test_reversible_pseudonym_of_the_caller_is_accepted_as_input(
     # Request with the reversible pseudonym (bare or prefixed)
     request_body = {
         **as_input(reversible_pseudonym.value),
-        "recipientOrganization": f"oin:{oin_of(reversible_pseudonym_recipient_org[0]).value}",
+        "recipientOrganization": str(reversible_pseudonym_recipient_org[0].external_id),
         "recipientScope": TEST_SCOPE,
     }
 
     # Request with the personal ID directly
     personal_id_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{oin_of(reversible_pseudonym_recipient_org[0]).value}",
+        "recipientOrganization": str(reversible_pseudonym_recipient_org[0].external_id),
         "recipientScope": TEST_SCOPE,
     }
 
@@ -591,7 +590,7 @@ def test_reversible_pseudonym_of_another_organization_is_refused(
 ) -> None:
     """Tests that a reversible pseudonym from another organization is refused."""
     # Get the recipient org OIN from the fixture
-    recipient_oin = oin_of(reversible_pseudonym_recipient_org[0])
+    recipient_oin = reversible_pseudonym_recipient_org[0].external_id
     records = record_logs(LOGGER_NAME)
 
     # Generate a reversible pseudonym for the RECIPIENT org (not the sender)
@@ -603,7 +602,7 @@ def test_reversible_pseudonym_of_another_organization_is_refused(
 
     request_body = {
         "reversiblePseudonym": reversible_pseudonym.value,
-        "recipientOrganization": f"oin:{recipient_oin.value}",
+        "recipientOrganization": str(recipient_oin),
         "recipientScope": TEST_SCOPE,
     }
 
@@ -634,7 +633,7 @@ def test_reversible_pseudonym_with_destroyed_key_version_is_gone(
 ) -> None:
     """Tests that a reversible pseudonym with a destroyed key version is gone (410)."""
     # Get the sender org OIN from the headers
-    sender_oin = Oin(reversible_pseudonym_headers["x-gf-sub"])
+    sender_oin = ExternalId.with_oin_fallback(reversible_pseudonym_headers["x-gf-sub"])
     records = record_logs(LOGGER_NAME)
 
     # Generate a reversible pseudonym for the sender org
@@ -646,7 +645,7 @@ def test_reversible_pseudonym_with_destroyed_key_version_is_gone(
 
     request_body = {
         "reversiblePseudonym": reversible_pseudonym.value,
-        "recipientOrganization": f"oin:{oin_of(reversible_pseudonym_recipient_org[0]).value}",
+        "recipientOrganization": str(reversible_pseudonym_recipient_org[0].external_id),
         "recipientScope": TEST_SCOPE,
     }
 
@@ -686,7 +685,7 @@ def test_not_exactly_one_input_is_rejected_without_echoing_it(
 
     request_body = {
         **fields,
-        "recipientOrganization": f"oin:{oin_of(org).value}",
+        "recipientOrganization": str(org.external_id),
         "recipientScope": TEST_SCOPE,
     }
 
@@ -746,7 +745,7 @@ def test_malformed_personal_id_is_rejected_and_audited_without_the_value(
 
     request_body = {
         "personalId": personal_id,
-        "recipientOrganization": f"oin:{oin_of(org).value}",
+        "recipientOrganization": str(org.external_id),
         "recipientScope": TEST_SCOPE,
     }
 
@@ -803,7 +802,7 @@ def test_requires_the_pseudonym_scope(
     client: TestClient,
     reversible_pseudonym_sender_org: OrganizationEntity,
     reversible_pseudonym_recipient_org: tuple[OrganizationEntity, str],
-    valid_client_organization_id: Oin,
+    valid_client_organization_id: ExternalId,
     valid_client_common_name: str,
     expected_audiences: list[str],
     mock_personal_id: PersonalId,
@@ -814,8 +813,8 @@ def test_requires_the_pseudonym_scope(
     # Helper to build headers with custom scopes
     def build_headers(scopes: list[AuthorizationScope]) -> dict[str, str]:
         return {
-            "x-gf-sub": oin_of(reversible_pseudonym_sender_org).value,
-            "x-gf-act-sub": valid_client_organization_id.value,
+            "x-gf-sub": reversible_pseudonym_sender_org.external_id.identifier,
+            "x-gf-act-sub": valid_client_organization_id.identifier,
             "x-gf-act-cn": valid_client_common_name,
             "x-gf-audience": expected_audiences[0],
             "x-gf-scope": " ".join(scope.value for scope in scopes),
@@ -823,7 +822,7 @@ def test_requires_the_pseudonym_scope(
 
     request_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{oin_of(org).value}",
+        "recipientOrganization": str(org.external_id),
         "recipientScope": TEST_SCOPE,
     }
 
@@ -873,7 +872,7 @@ def test_unregistered_caller_is_rejected(
 
     request_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{oin_of(org_with_reversible_pseudonym_type).value}",
+        "recipientOrganization": str(org_with_reversible_pseudonym_type.external_id),
         "recipientScope": TEST_SCOPE,
     }
 
@@ -904,7 +903,7 @@ def test_garbage_reversible_pseudonym_is_refused(
 
     request_body = {
         "reversiblePseudonym": value,
-        "recipientOrganization": f"oin:{oin_of(reversible_pseudonym_recipient_org[0]).value}",
+        "recipientOrganization": str(reversible_pseudonym_recipient_org[0].external_id),
         "recipientScope": TEST_SCOPE,
     }
 
@@ -942,7 +941,7 @@ def test_sender_not_allowed_to_request_is_refused_before_anything_else(
         .all()
     )
     unauthorized_sender = OrganizationEntity(
-        external_id=Oin("00000099000000004000"),  # New OIN
+        external_id=ExternalId("oin:00000099000000004000"),  # New OIN
         name="unauthorized sender org",
         receive_personal_id_types=[],
         request_personal_id_types=list(personal_ids),  # Only irreversible
@@ -954,7 +953,7 @@ def test_sender_not_allowed_to_request_is_refused_before_anything_else(
     # Use the unauthorized sender in the headers
     headers = {
         **reversible_pseudonym_headers,
-        "x-gf-sub": oin_of(unauthorized_sender).value,  # Override sender
+        "x-gf-sub": unauthorized_sender.external_id.identifier,  # Override sender
     }
 
     # Attach the handler BEFORE making the request
@@ -962,7 +961,7 @@ def test_sender_not_allowed_to_request_is_refused_before_anything_else(
 
     request_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{oin_of(reversible_pseudonym_recipient_org[0]).value}",
+        "recipientOrganization": str(reversible_pseudonym_recipient_org[0].external_id),
         "recipientScope": TEST_SCOPE,
     }
 
@@ -1000,7 +999,7 @@ def test_sender_permission_is_read_from_the_verified_caller_not_the_acting_org(
         .all()
     )
     unauthorized_sender = OrganizationEntity(
-        external_id=Oin("00000099000000004000"),  # New OIN
+        external_id=ExternalId("oin:00000099000000004000"),  # New OIN
         name="unauthorized sender org",
         receive_personal_id_types=[],
         request_personal_id_types=list(personal_ids),  # Only irreversible
@@ -1011,7 +1010,7 @@ def test_sender_permission_is_read_from_the_verified_caller_not_the_acting_org(
 
     # Create an acting org that IS allowed to request REVERSIBLE_PSEUDONYM
     authorized_acting = OrganizationEntity(
-        external_id=Oin("00000099000000005000"),  # New OIN
+        external_id=ExternalId("oin:00000099000000005000"),  # New OIN
         name="authorized acting org",
         receive_personal_id_types=[],
         request_personal_id_types=list(
@@ -1025,14 +1024,14 @@ def test_sender_permission_is_read_from_the_verified_caller_not_the_acting_org(
     # Use the unauthorized sender in x-gf-sub and authorized acting in x-gf-act-sub
     headers = {
         **reversible_pseudonym_headers,
-        "x-gf-sub": oin_of(unauthorized_sender).value,  # Unauthorized sender
+        "x-gf-sub": unauthorized_sender.external_id.identifier,  # Unauthorized sender
         # Authorized acting (but should not matter)
-        "x-gf-act-sub": oin_of(authorized_acting).value,
+        "x-gf-act-sub": authorized_acting.external_id.identifier,
     }
 
     request_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{oin_of(reversible_pseudonym_recipient_org[0]).value}",
+        "recipientOrganization": str(reversible_pseudonym_recipient_org[0].external_id),
         "recipientScope": TEST_SCOPE,
     }
 
@@ -1065,7 +1064,7 @@ def test_recipient_not_allowed_to_receive_is_refused(
         .all()
     )
     unauthorized_recipient = OrganizationEntity(
-        external_id=Oin("00000099000000005000"),  # New OIN
+        external_id=ExternalId("oin:00000099000000005000"),  # New OIN
         name="unauthorized recipient org",
         receive_personal_id_types=list(personal_ids),  # Only irreversible
         request_personal_id_types=[],
@@ -1079,7 +1078,7 @@ def test_recipient_not_allowed_to_receive_is_refused(
 
     request_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{oin_of(unauthorized_recipient).value}",
+        "recipientOrganization": str(unauthorized_recipient.external_id),
         "recipientScope": TEST_SCOPE,
     }
 
@@ -1104,13 +1103,13 @@ def test_unknown_recipient_is_not_found(
     client: TestClient,
     reversible_pseudonym_headers: dict[str, str],
     mock_personal_id: PersonalId,
-    valid_organization_id_2: Oin,
+    valid_organization_id_2: ExternalId,
 ) -> None:
     """Tests that an unknown recipient is not found."""
     # Use valid_organization_id_2 as the recipient (not registered in the test database)
     request_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{valid_organization_id_2.value}",
+        "recipientOrganization": str(valid_organization_id_2),
         "recipientScope": TEST_SCOPE,
     }
 
@@ -1146,7 +1145,7 @@ def test_recipient_permission_is_read_from_the_recipient_organization(
         .all()
     )
     authorized_recipient = OrganizationEntity(
-        external_id=Oin("00000099000000006000"),  # New OIN
+        external_id=ExternalId("oin:00000099000000006000"),  # New OIN
         name="authorized recipient org",
         receive_personal_id_types=list(personal_ids),  # Allowed to receive
         request_personal_id_types=[],
@@ -1164,7 +1163,7 @@ def test_recipient_permission_is_read_from_the_recipient_organization(
 
     request_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{oin_of(authorized_recipient).value}",
+        "recipientOrganization": str(authorized_recipient.external_id),
         "recipientScope": TEST_SCOPE,
     }
 
@@ -1198,7 +1197,7 @@ def test_recipient_without_public_key_for_scope_is_not_found(
         .all()
     )
     recipient_org = OrganizationEntity(
-        external_id=Oin("00000099000000008000"),  # New OIN
+        external_id=ExternalId("oin:00000099000000008000"),  # New OIN
         name="recipient org without public key for scope",
         receive_personal_id_types=list(personal_ids),
         request_personal_id_types=[],
@@ -1215,7 +1214,7 @@ def test_recipient_without_public_key_for_scope_is_not_found(
 
     request_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{oin_of(recipient_org).value}",
+        "recipientOrganization": str(recipient_org.external_id),
         "recipientScope": TEST_SCOPE,
     }
 
@@ -1256,7 +1255,7 @@ def test_recipient_without_active_key_version_is_not_found(
         .all()
     )
     recipient_org = OrganizationEntity(
-        external_id=Oin("00000099000000009000"),  # New OIN
+        external_id=ExternalId("oin:00000099000000009000"),  # New OIN
         name="recipient org without active key version",
         receive_personal_id_types=list(personal_ids),
         request_personal_id_types=[],
@@ -1283,7 +1282,7 @@ def test_recipient_without_active_key_version_is_not_found(
 
     request_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{oin_of(recipient_org).value}",
+        "recipientOrganization": str(recipient_org.external_id),
         "recipientScope": TEST_SCOPE,
     }
 

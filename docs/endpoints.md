@@ -4,7 +4,7 @@ Previously when working with applications within gfmodules, the actual BSN numbe
 
 This document lists the main service endpoints. The testing/helper endpoints (`/test/...`) are documented in [tests.md](tests.md), and the end-to-end OPRF evaluation flow is described in [oprf-eval-flow.md](oprf-eval-flow.md).
 
-A recipient organization is always identified by a OIN in the form `oin:<20 digits>` (e.g. `oin:00000099000000001000`).
+An organization is identified by an external id that carries its type: `oin:<20-character OIN>`, `ura:<URA number>` (at most 8 digits, left-padded with zeros) or `kvk:<8-digit KVK number>` (e.g. `oin:00000099000000001000`, `ura:12345678`). A `recipientOrganization` must carry the type. In the `x-gf-sub` and `x-gf-act-sub` headers a value without a type is an OIN.
 
 ## Authentication and scopes
 
@@ -75,7 +75,7 @@ These endpoints are under `/administration` and require the `prs:administration`
 #### `POST /administration/keys`
 Register a public key for one or more scopes (`domains`) of the calling organization. The PRS encrypts its OPRF responses for this organization to this key.
 
-The key is supplied as a self-signed JWS in compact serialization. Its protected header carries the public key as a `jwk` with a `kid`; this must be an RSA key of at least 3072 bits, because tokens for the organization are encrypted with `RSA-OAEP`, and its payload carries the calling organization's `oin` and an `iat`. The JWS must verify with the key in its own header, which proves possession of the private key.
+The key is supplied as a self-signed JWS in compact serialization. Its protected header carries the public key as a `jwk` with a `kid`; this must be an RSA key of at least 3072 bits, because tokens for the organization are encrypted with `RSA-OAEP`, and its payload carries the calling organization's external id in `sub` (e.g. `ura:12345678`) and an `iat`. A bare OIN in an `oin` claim, the claim from before external ids, is still accepted for an OIN organization; when both are present `sub` decides. The JWS must verify with the key in its own header, which proves possession of the private key.
 
 ```json
 {

@@ -12,9 +12,8 @@ from app.exceptions.registration import (
     KeyVersionRemovedError,
     NoKeyVersionError,
 )
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 from app.services.hsm_key_version_service import HsmKeyVersionService
-from tests.conftest import oin_of
 
 
 def test_get_version_should_succeed(
@@ -45,7 +44,7 @@ def test_get_versions_by_organization_id_should_succeed(
     persisted_organization: OrganizationEntity,
 ) -> None:
     result = hsm_key_version_service.get_versions_by_organization_id(
-        oin_of(persisted_organization)
+        persisted_organization.external_id
     )
     expected_versions = persisted_organization.hsm_key_versions
     assert len(result) == len(expected_versions)
@@ -59,7 +58,7 @@ def test_get_versions_by_organization_id_should_succeed(
 
 
 def test_get_versions_by_organization_id_should_raise_when_org_not_registered(
-    hsm_key_version_service: HsmKeyVersionService, valid_organization_id_2: Oin
+    hsm_key_version_service: HsmKeyVersionService, valid_organization_id_2: ExternalId
 ) -> None:
     with pytest.raises(OrganizationNotRegisteredError):
         hsm_key_version_service.get_versions_by_organization_id(valid_organization_id_2)
@@ -70,13 +69,13 @@ def test_get_active_version_numbers_by_organization_oin_should_succeed(
     persisted_organization: OrganizationEntity,
 ) -> None:
     result = hsm_key_version_service.get_active_version_numbers_by_organization_oin(
-        oin_of(persisted_organization)
+        persisted_organization.external_id
     )
     assert result == [1]
 
 
 def test_get_active_version_numbers_by_organization_oin_should_raise(
-    hsm_key_version_service: HsmKeyVersionService, valid_organization_id_2: Oin
+    hsm_key_version_service: HsmKeyVersionService, valid_organization_id_2: ExternalId
 ) -> None:
 
     with pytest.raises(RecipientNotFoundError):
@@ -119,7 +118,7 @@ def test_increase_version_for_org_should_succeed(
     persisted_organization: OrganizationEntity,
 ) -> None:
     result = hsm_key_version_service.increase_version_for_org(
-        oin_of(persisted_organization)
+        persisted_organization.external_id
     )
     assert result.version == 2
     assert result.organization_id == persisted_organization.id
@@ -129,7 +128,7 @@ def test_increase_version_for_org_should_succeed(
 
 
 def test_increase_version_for_org_should_raise_when_org_not_registered(
-    hsm_key_version_service: HsmKeyVersionService, valid_organization_id_2: Oin
+    hsm_key_version_service: HsmKeyVersionService, valid_organization_id_2: ExternalId
 ) -> None:
     with pytest.raises(OrganizationNotRegisteredError):
         hsm_key_version_service.increase_version_for_org(valid_organization_id_2)
@@ -138,7 +137,7 @@ def test_increase_version_for_org_should_raise_when_org_not_registered(
 def test_increase_version_for_org_should_raise_when_no_versions_exist(
     hsm_key_version_service: HsmKeyVersionService,
     db_session: DbSession,
-    valid_organization_id_2: Oin,
+    valid_organization_id_2: ExternalId,
 ) -> None:
     org = OrganizationEntity(
         external_id=valid_organization_id_2,
@@ -161,7 +160,7 @@ def test_update_version_by_organization_id_should_succeed(
     new_until_dt = datetime.now(UTC) + timedelta(days=1)
 
     result = hsm_key_version_service.update_version_by_organization_id(
-        version.id, oin_of(persisted_organization), until_dt=new_until_dt
+        version.id, persisted_organization.external_id, until_dt=new_until_dt
     )
 
     assert result["id"] == str(version.id)
@@ -170,7 +169,7 @@ def test_update_version_by_organization_id_should_succeed(
 
 
 def test_update_version_by_organization_id_should_raise_when_org_not_registered(
-    hsm_key_version_service: HsmKeyVersionService, valid_organization_id_2: Oin
+    hsm_key_version_service: HsmKeyVersionService, valid_organization_id_2: ExternalId
 ) -> None:
     with pytest.raises(OrganizationNotRegisteredError):
         hsm_key_version_service.update_version_by_organization_id(
@@ -184,7 +183,7 @@ def test_update_version_by_organization_id_should_raise_when_version_not_found(
 ) -> None:
     with pytest.raises(KeyVersionNotFoundError):
         hsm_key_version_service.update_version_by_organization_id(
-            uuid.uuid4(), oin_of(persisted_organization)
+            uuid.uuid4(), persisted_organization.external_id
         )
 
 
@@ -199,7 +198,7 @@ def test_update_version_by_organization_id_should_raise_when_version_removed(
 
     with pytest.raises(KeyVersionRemovedError):
         hsm_key_version_service.update_version_by_organization_id(
-            version.id, oin_of(persisted_organization)
+            version.id, persisted_organization.external_id
         )
 
 
