@@ -85,5 +85,7 @@ def test_ura_and_kvk_organizations_are_found_by_their_type(
         ExternalId("kvk:12345678")
     )
 
-    assert found_ura is not None and found_ura.id == ura.id
-    assert found_kvk is not None and found_kvk.id == kvk.id
+    assert found_ura is not None
+    assert found_ura.id == ura.id
+    assert found_kvk is not None
+    assert found_kvk.id == kvk.id
