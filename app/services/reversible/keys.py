@@ -10,7 +10,7 @@ from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 from app.logging.events import KEY_TYPE_REVERSIBLE_KEY, Log
-from app.models.oin import Oin
+from app.models.identifier_type import OrganizationIdentifier, key_identifier
 from app.services.hkdf import hkdf_derive
 from app.services.hsm.client import HsmClient, HsmKeyNotFound
 from app.services.key_destroyer import KeyDestroyer
@@ -24,18 +24,20 @@ KeyKind = Literal["aes", "hmac"]
 # objects: oin-<oin>-rp-v<version>-hmac and oin-<oin>-rp-v<version>-aes.
 @dataclass(frozen=True)
 class ReversibleKeyLabel:
-    oin: Oin
+    oin: OrganizationIdentifier
     version: int
     kind: KeyKind
 
     def __str__(self) -> str:
-        # Always the bare 20-character OIN, also for a RecipientOrganizationOin
-        # whose str() carries the "oin:" prefix, so that the label matches the
-        # one the cleanup derives from the stored organization.
-        return f"oin-{self.oin.value}-rp-v{self.version}-{self.kind}"
+        # <type>-<identifier>, from the bare identifier: also for a RecipientOrganizationOin whose str() carries the
+        # "oin:" prefix, so that the label matches the one the cleanup derives from the stored organization. For an
+        # OIN this is the oin-<OIN> label of the keys that exist already.
+        return f"{self.oin.type}-{self.oin.identifier}-rp-v{self.version}-{self.kind}"
 
 
-def reversible_key_labels(oin: Oin, version: int) -> tuple[ReversibleKeyLabel, ...]:
+def reversible_key_labels(
+    oin: OrganizationIdentifier, version: int
+) -> tuple[ReversibleKeyLabel, ...]:
     return (
         ReversibleKeyLabel(oin, version, "aes"),
         ReversibleKeyLabel(oin, version, "hmac"),
@@ -46,15 +48,19 @@ class ReversibleKeyOperations(KeyDestroyer, Protocol):
     """Keys are created on first use by hmac/encrypt; decrypt never creates
     them, since a missing key there means the pseudonym cannot be genuine."""
 
-    def hmac(self, oin: Oin, version: int, data: bytes) -> bytes:
+    def hmac(self, oin: OrganizationIdentifier, version: int, data: bytes) -> bytes:
         """HMAC-SHA256 with the organization/version HMAC key."""
         ...
 
-    def encrypt(self, oin: Oin, version: int, iv: bytes, data: bytes) -> bytes:
+    def encrypt(
+        self, oin: OrganizationIdentifier, version: int, iv: bytes, data: bytes
+    ) -> bytes:
         """AES-256-CBC with PKCS#7 padding under the organization/version AES key."""
         ...
 
-    def decrypt(self, oin: Oin, version: int, iv: bytes, data: bytes) -> bytes: ...
+    def decrypt(
+        self, oin: OrganizationIdentifier, version: int, iv: bytes, data: bytes
+    ) -> bytes: ...
 
 
 class LocalReversibleKeyOperations(ReversibleKeyOperations):
@@ -63,14 +69,16 @@ class LocalReversibleKeyOperations(ReversibleKeyOperations):
     def __init__(self, master_key: bytes) -> None:
         self._master_key = master_key
 
-    def _key(self, oin: Oin, version: int, kind: KeyKind) -> bytes:
-        info = f"prs:rp:{kind}:{oin.value}:v{version}".encode()
+    def _key(self, oin: OrganizationIdentifier, version: int, kind: KeyKind) -> bytes:
+        info = f"prs:rp:{kind}:{key_identifier(oin)}:v{version}".encode()
         return hkdf_derive(self._master_key, info, 32)
 
-    def hmac(self, oin: Oin, version: int, data: bytes) -> bytes:
+    def hmac(self, oin: OrganizationIdentifier, version: int, data: bytes) -> bytes:
         return hmac.new(self._key(oin, version, "hmac"), data, hashlib.sha256).digest()
 
-    def encrypt(self, oin: Oin, version: int, iv: bytes, data: bytes) -> bytes:
+    def encrypt(
+        self, oin: OrganizationIdentifier, version: int, iv: bytes, data: bytes
+    ) -> bytes:
         padder = padding.PKCS7(128).padder()
         padded = padder.update(data) + padder.finalize()
         encryptor = Cipher(
@@ -78,7 +86,9 @@ class LocalReversibleKeyOperations(ReversibleKeyOperations):
         ).encryptor()
         return encryptor.update(padded) + encryptor.finalize()
 
-    def decrypt(self, oin: Oin, version: int, iv: bytes, data: bytes) -> bytes:
+    def decrypt(
+        self, oin: OrganizationIdentifier, version: int, iv: bytes, data: bytes
+    ) -> bytes:
         decryptor = Cipher(
             algorithms.AES(self._key(oin, version, "aes")), modes.CBC(iv)
         ).decryptor()
@@ -86,7 +96,7 @@ class LocalReversibleKeyOperations(ReversibleKeyOperations):
         unpadder = padding.PKCS7(128).unpadder()
         return unpadder.update(padded) + unpadder.finalize()
 
-    def destroy(self, oin: Oin, version: int) -> bool:
+    def destroy(self, oin: OrganizationIdentifier, version: int) -> bool:
         return False
 
 
@@ -95,7 +105,7 @@ class HsmReversibleKeyOperations(ReversibleKeyOperations):
         self._client = client
 
     def _with_keys(
-        self, oin: Oin, version: int, operation: Callable[[], bytes]
+        self, oin: OrganizationIdentifier, version: int, operation: Callable[[], bytes]
     ) -> bytes:
         """Run the operation; on the first use of a key version create the keys
         and run it once more. Saves a lookup round trip on every other call."""
@@ -105,13 +115,13 @@ class HsmReversibleKeyOperations(ReversibleKeyOperations):
             self._create_keys(oin, version)
             return operation()
 
-    def destroy(self, oin: Oin, version: int) -> bool:
+    def destroy(self, oin: OrganizationIdentifier, version: int) -> bool:
         destroyed = False
         for label in reversible_key_labels(oin, version):
             destroyed |= self._client.destroy_if_present(str(label))
         return destroyed
 
-    def _create_keys(self, oin: Oin, version: int) -> None:
+    def _create_keys(self, oin: OrganizationIdentifier, version: int) -> None:
         for label in reversible_key_labels(oin, version):
             if label.kind == "aes":
                 created = self._client.generate_aes_key(str(label))
@@ -127,23 +137,27 @@ class HsmReversibleKeyOperations(ReversibleKeyOperations):
                 "reversible pseudonym key generated in HSM",
                 fields={
                     "key_type": KEY_TYPE_REVERSIBLE_KEY,
-                    "organization_identifier": oin.value,
+                    "organization_identifier": key_identifier(oin),
                     "secret_id": str(label),
                     "key_version": version,
                 },
             )
 
-    def hmac(self, oin: Oin, version: int, data: bytes) -> bytes:
+    def hmac(self, oin: OrganizationIdentifier, version: int, data: bytes) -> bytes:
         label = str(ReversibleKeyLabel(oin, version, "hmac"))
         return self._with_keys(oin, version, lambda: self._client.hmac(label, data))
 
-    def encrypt(self, oin: Oin, version: int, iv: bytes, data: bytes) -> bytes:
+    def encrypt(
+        self, oin: OrganizationIdentifier, version: int, iv: bytes, data: bytes
+    ) -> bytes:
         label = str(ReversibleKeyLabel(oin, version, "aes"))
         return self._with_keys(
             oin, version, lambda: self._client.encrypt(label, iv, data)
         )
 
-    def decrypt(self, oin: Oin, version: int, iv: bytes, data: bytes) -> bytes:
+    def decrypt(
+        self, oin: OrganizationIdentifier, version: int, iv: bytes, data: bytes
+    ) -> bytes:
         return self._client.decrypt(
             str(ReversibleKeyLabel(oin, version, "aes")), iv, data
         )

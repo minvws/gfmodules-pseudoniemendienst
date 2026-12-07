@@ -14,6 +14,7 @@ from app.services.oprf.evaluators import (
     LocalOprfEvaluator,
     OprfHsmKeyLabel,
 )
+from tests.conftest import oin_of
 
 
 def test_label_str_should_format_correctly(valid_organization_id: Oin) -> None:
@@ -52,7 +53,7 @@ def test_hsm_oprf_evaluator_evaluate_should_return_results_for_all_versions(
     mock_oprf_evaluate.return_value = b"test_evaluation_result"
 
     result = hsm_oprf_evaluator.evaluate(
-        persisted_organization.external_id, b"test_blinded"
+        oin_of(persisted_organization), b"test_blinded"
     )
 
     assert isinstance(result, dict)
@@ -82,7 +83,7 @@ def test_hsm_oprf_evaluator_evaluate_should_return_results_for_multiple_versions
     mock_oprf_evaluate.return_value = b"test_evaluation_result"
 
     result = hsm_oprf_evaluator.evaluate(
-        persisted_organization.external_id, b"test_blinded"
+        oin_of(persisted_organization), b"test_blinded"
     )
 
     assert isinstance(result, dict)
@@ -110,7 +111,7 @@ def test_hsm_oprf_evaluator_evaluate_should_generate_key_when_not_found(
     mock_generate_oprf_key.return_value = True
 
     result = hsm_oprf_evaluator.evaluate(
-        persisted_organization.external_id, b"test_blinded"
+        oin_of(persisted_organization), b"test_blinded"
     )
 
     assert isinstance(result, dict)

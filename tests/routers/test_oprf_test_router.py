@@ -14,6 +14,7 @@ from tests.conftest import (
     JWT_ISSUER,
     decrypt_signed,
     generate_rsa_keypair,
+    oin_of,
     setup_org_and_key,
 )
 
@@ -42,7 +43,7 @@ def oprf_test_router_context(
     )
     return OprfTestRouterContext(
         oprf_input="could_be_personal_id_or_not",
-        recipient_organization=f"oin:{persisted_organization.external_id.value}",
+        recipient_organization=f"oin:{oin_of(persisted_organization).value}",
         recipient_scope=recipient_domain,
         private_key_pem=private_key_pem,
     )

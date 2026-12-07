@@ -9,6 +9,7 @@ from app.db.session import DbSession
 from app.models.auth.data import AuthorizationScope
 from app.models.oin import Oin
 from app.utils.datetime import now_utc
+from tests.conftest import oin_of
 
 
 def test_post_key_version_should_create_new_version(
@@ -110,7 +111,7 @@ def test_post_key_version_should_return_409_when_no_key_version_exists(
     # Create headers for this specific organization using fixture values
     all_scopes = " ".join(scope.value for scope in AuthorizationScope)
     headers = {
-        "x-gf-sub": org_without_key_versions.external_id.value,
+        "x-gf-sub": oin_of(org_without_key_versions).value,
         "x-gf-act-sub": valid_client_organization_id.value,
         "x-gf-act-cn": valid_client_common_name,
         "x-gf-audience": expected_audiences[0],
@@ -173,7 +174,7 @@ def test_get_key_versions_should_return_empty_list_when_no_versions(
     # Create headers for this specific organization
     all_scopes = " ".join(scope.value for scope in AuthorizationScope)
     headers = {
-        "x-gf-sub": org_without_key_versions.external_id.value,
+        "x-gf-sub": oin_of(org_without_key_versions).value,
         "x-gf-act-sub": valid_client_organization_id.value,
         "x-gf-act-cn": valid_client_common_name,
         "x-gf-audience": expected_audiences[0],

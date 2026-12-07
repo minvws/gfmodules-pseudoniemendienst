@@ -1,7 +1,7 @@
 from typing import Protocol
 
-from app.models.oin import Oin
+from app.models.identifier_type import OrganizationIdentifier
 
 
 class KeyDestroyer(Protocol):
-    def destroy(self, oin: Oin, version: int) -> bool: ...
+    def destroy(self, oin: OrganizationIdentifier, version: int) -> bool: ...
