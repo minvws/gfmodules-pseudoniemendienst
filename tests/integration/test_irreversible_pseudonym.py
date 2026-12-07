@@ -25,7 +25,13 @@ from app.services.hsm_key_version_service import HsmKeyVersionService
 from app.services.jwt_signer import JwtSigningService
 from app.services.organization_public_key_service import OrganizationPublicKeyService
 from app.services.reversible.service import ReversiblePseudonymService
-from tests.conftest import ALL_SCOPES, JWT_ISSUER, decrypt_signed, setup_org_and_key
+from tests.conftest import (
+    ALL_SCOPES,
+    JWT_ISSUER,
+    decrypt_signed,
+    oin_of,
+    setup_org_and_key,
+)
 
 # Constants
 TEST_SCOPE = "test_scope"
@@ -111,7 +117,7 @@ def irreversible_pseudonym_headers(
         - x-gf-scope: ALL_SCOPES
     """
     return {
-        "x-gf-sub": irreversible_pseudonym_sender_org.external_id.value,
+        "x-gf-sub": oin_of(irreversible_pseudonym_sender_org).value,
         "x-gf-act-sub": valid_client_organization_id.value,
         "x-gf-act-cn": valid_client_common_name,
         "x-gf-audience": expected_audiences[0],
@@ -134,7 +140,7 @@ def irreversible_pseudonym_request_body(
     org, _ = irreversible_pseudonym_recipient_org
     return {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{org.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(org).value}",
         "recipientScope": TEST_SCOPE,
     }
 
@@ -179,7 +185,7 @@ def test_happy_path_returns_jwe_with_irreversible_pseudonym(
 
     # Verify claims
     assert claims["subject"].startswith("pseudonym:irreversible:")
-    assert claims["aud"] == f"oin:{org.external_id.value}"
+    assert claims["aud"] == f"oin:{oin_of(org).value}"
     assert claims["scope"] == TEST_SCOPE
     assert claims["keyVersion"] == 1
     assert "extraVersions" not in claims
@@ -202,14 +208,14 @@ def test_pseudonym_is_deterministic_and_accepts_both_personal_id_forms(
     # Test with string-format personal ID (using mock_personal_id.as_str())
     string_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{org.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(org).value}",
         "recipientScope": TEST_SCOPE,
     }
 
     # Test with dict-format personal ID (using mock_personal_id.as_dict())
     dict_body = {
         "personalId": mock_personal_id.as_dict(),
-        "recipientOrganization": f"oin:{org.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(org).value}",
         "recipientScope": TEST_SCOPE,
     }
 
@@ -278,7 +284,7 @@ def test_with_jwt_signing_returns_signed_irreversible_pseudonym(
     jwt_issuer = JWT_ISSUER
     assert claims["iss"] == jwt_issuer
     assert claims["subject"].startswith("pseudonym:irreversible:")
-    assert claims["aud"] == f"oin:{org.external_id.value}"
+    assert claims["aud"] == f"oin:{oin_of(org).value}"
 
 
 def test_pseudonym_differs_per_personal_id(
@@ -295,14 +301,14 @@ def test_pseudonym_differs_per_personal_id(
     # Request with first personal ID
     first_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{org.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(org).value}",
         "recipientScope": TEST_SCOPE,
     }
 
     # Request with second personal ID
     second_body = {
         "personalId": mock_personal_id_2.as_str(),
-        "recipientOrganization": f"oin:{org.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(org).value}",
         "recipientScope": TEST_SCOPE,
     }
 
@@ -352,7 +358,7 @@ def test_garbage_reversible_pseudonym_is_refused(
 
     request_body = {
         "reversiblePseudonym": value,
-        "recipientOrganization": f"oin:{org.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(org).value}",
         "recipientScope": TEST_SCOPE,
     }
 
@@ -400,14 +406,14 @@ def test_reversible_pseudonym_of_the_caller_is_accepted_as_input(
     # Request with the reversible pseudonym (bare or prefixed)
     request_body = {
         **as_input(reversible_pseudonym.value),
-        "recipientOrganization": f"oin:{irreversible_pseudonym_recipient_org[0].external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(irreversible_pseudonym_recipient_org[0]).value}",
         "recipientScope": TEST_SCOPE,
     }
 
     # Request with the personal ID directly
     personal_id_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{irreversible_pseudonym_recipient_org[0].external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(irreversible_pseudonym_recipient_org[0]).value}",
         "recipientScope": TEST_SCOPE,
     }
 
@@ -466,7 +472,7 @@ def test_malformed_personal_id_is_rejected_and_audited_without_the_value(
 
     request_body = {
         "personalId": personal_id,
-        "recipientOrganization": f"oin:{org.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(org).value}",
         "recipientScope": TEST_SCOPE,
     }
 
@@ -499,7 +505,7 @@ def test_reversible_pseudonym_of_another_organization_is_refused(
 ) -> None:
     """Tests that a reversible pseudonym from another organization is refused."""
     # Generate a reversible pseudonym for the RECIPIENT org (not the sender)
-    recipient_oin = irreversible_pseudonym_recipient_org[0].external_id
+    recipient_oin = oin_of(irreversible_pseudonym_recipient_org[0])
     reversible_pseudonym = local_reversible_pseudonym_service.generate(
         PersonalId.from_str("NL:bsn:999990020"),
         recipient_oin,
@@ -546,7 +552,7 @@ def test_not_exactly_one_input_is_rejected_without_echoing_it(
 
     request_body = {
         **fields,
-        "recipientOrganization": f"oin:{org.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(org).value}",
         "recipientScope": TEST_SCOPE,
     }
 
@@ -579,7 +585,7 @@ def test_dual_version_during_grace_returns_both_and_is_audited(
     # Get the first pseudonym (before grace period)
     first_request_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{org.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(org).value}",
         "recipientScope": TEST_SCOPE,
     }
     first_response = client.post(
@@ -595,7 +601,7 @@ def test_dual_version_during_grace_returns_both_and_is_audited(
     old_subject = first_claims["subject"]
 
     # Increase the key version for the recipient org (simulate grace period)
-    hsm_key_version_service.increase_version_for_org(org.external_id)
+    hsm_key_version_service.increase_version_for_org(oin_of(org))
 
     # Attach the handler BEFORE making the request
     records = record_logs(LOGGER_NAME)
@@ -663,7 +669,7 @@ def test_sender_not_allowed_to_request_is_refused_before_anything_else(
     # Use the unauthorized sender in the headers
     headers = {
         **irreversible_pseudonym_headers,
-        "x-gf-sub": unauthorized_sender.external_id.value,  # Override sender
+        "x-gf-sub": oin_of(unauthorized_sender).value,  # Override sender
     }
 
     # Attach the handler BEFORE making the request
@@ -672,7 +678,7 @@ def test_sender_not_allowed_to_request_is_refused_before_anything_else(
     org, _ = irreversible_pseudonym_recipient_org
     request_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{org.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(org).value}",
         "recipientScope": TEST_SCOPE,
     }
 
@@ -725,7 +731,7 @@ def test_recipient_not_allowed_to_receive_is_refused(
 
     request_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{unauthorized_recipient.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(unauthorized_recipient).value}",
         "recipientScope": TEST_SCOPE,
     }
 
@@ -779,7 +785,7 @@ def test_recipient_without_public_key_for_scope_is_not_found(
 
     request_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{recipient_org.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(recipient_org).value}",
         "recipientScope": TEST_SCOPE,
     }
 
@@ -835,7 +841,7 @@ def test_recipient_without_active_key_version_is_not_found(
 
     request_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{recipient_org.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(recipient_org).value}",
         "recipientScope": TEST_SCOPE,
     }
 
@@ -910,7 +916,7 @@ def test_reversible_pseudonym_with_destroyed_key_version_is_gone(
 
     request_body = {
         "reversiblePseudonym": reversible_pseudonym.value,
-        "recipientOrganization": f"oin:{recipient_org.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(recipient_org).value}",
         "recipientScope": TEST_SCOPE,
     }
 
@@ -945,7 +951,7 @@ def test_requires_the_pseudonym_scope(
     # Helper to build headers with custom scopes
     def build_headers(scopes: list[AuthorizationScope]) -> dict[str, str]:
         return {
-            "x-gf-sub": irreversible_pseudonym_sender_org.external_id.value,
+            "x-gf-sub": oin_of(irreversible_pseudonym_sender_org).value,
             "x-gf-act-sub": valid_client_organization_id.value,
             "x-gf-act-cn": valid_client_common_name,
             "x-gf-audience": expected_audiences[0],
@@ -954,7 +960,7 @@ def test_requires_the_pseudonym_scope(
 
     request_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{org.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(org).value}",
         "recipientScope": TEST_SCOPE,
     }
 

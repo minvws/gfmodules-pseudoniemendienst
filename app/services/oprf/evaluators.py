@@ -6,6 +6,7 @@ import gfmodules.logging as gflog
 import pyoprf
 
 from app.logging.events import KEY_TYPE_OPRF_SECRET, Log
+from app.models.identifier_type import OrganizationIdentifier, key_identifier
 from app.models.oin import Oin
 from app.services.hsm.client import HsmClient, HsmKeyNotFound
 from app.services.hsm_key_version_service import HsmKeyVersionService
@@ -22,15 +23,14 @@ class OprfEvaluator(KeyDestroyer, Protocol):
 
 @dataclass(frozen=True)
 class OprfHsmKeyLabel:
-    oin: Oin
+    oin: OrganizationIdentifier
     version: int
 
     def __str__(self) -> str:
-        # Always the bare 20-character OIN, also for a RecipientOrganizationOin
-        # whose str() carries the "oin:" prefix. The evaluator gets the
-        # recipient from the request while the cleanup derives the same label
-        # from the stored organization; both must name the same HSM object.
-        return f"oin-{self.oin.value}-oprf-v{self.version}"
+        # <type>-<identifier>, from the bare identifier: also for a RecipientOrganizationOin whose str() carries the
+        # "oin:" prefix, so that the label matches the one the cleanup derives from the stored organization. For an
+        # OIN this is the oin-<OIN> label of the keys that exist already.
+        return f"{self.oin.type}-{self.oin.identifier}-oprf-v{self.version}"
 
 
 class LocalOprfEvaluator(OprfEvaluator):
@@ -42,7 +42,7 @@ class LocalOprfEvaluator(OprfEvaluator):
     ) -> dict[int, bytes]:
         return {1: pyoprf.evaluate(self._server_key, blinded_bytes)}
 
-    def destroy(self, oin: Oin, version: int) -> bool:
+    def destroy(self, oin: OrganizationIdentifier, version: int) -> bool:
         return False
 
 
@@ -76,7 +76,7 @@ class HsmOprfEvaluator(OprfEvaluator):
 
         return ret
 
-    def destroy(self, oin: Oin, version: int) -> bool:
+    def destroy(self, oin: OrganizationIdentifier, version: int) -> bool:
         return self._client.destroy_if_present(str(OprfHsmKeyLabel(oin, version)))
 
     def _generate_key(self, label: OprfHsmKeyLabel) -> None:
@@ -90,7 +90,7 @@ class HsmOprfEvaluator(OprfEvaluator):
             "OPRF secret generated in HSM",
             fields={
                 "key_type": KEY_TYPE_OPRF_SECRET,
-                "organization_identifier": label.oin.value,
+                "organization_identifier": key_identifier(label.oin),
                 "secret_id": str(label),
                 "key_version": label.version,
             },

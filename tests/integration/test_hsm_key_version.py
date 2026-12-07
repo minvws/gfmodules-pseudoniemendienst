@@ -31,7 +31,7 @@ from app.services.hsm.client import HsmClient
 from app.services.hsm_key_version_service import HsmKeyVersionService
 from app.services.oprf.evaluators import HsmOprfEvaluator
 from app.services.oprf.oprf_service import OprfService
-from tests.conftest import blinded_input, generate_rsa_keypair
+from tests.conftest import blinded_input, generate_rsa_keypair, oin_of
 
 SCOPE = "nvi"
 
@@ -116,10 +116,10 @@ def test_new_key_version_is_added_to_jwe(
 
     with patch("requests.Session.request", side_effect=_fake_hsm_post):
         # We get a pseudonym back, carrying only version 1.
-        eval_resp = _eval(client, persisted_organization_2.external_id, valid_headers)
+        eval_resp = _eval(client, oin_of(persisted_organization_2), valid_headers)
         assert eval_resp.status_code == 200
         body = _decrypt_jwe(eval_resp.json()["jwe"], private_key)
-        assert body["aud"] == "oin:" + persisted_organization_2.external_id.value
+        assert body["aud"] == "oin:" + oin_of(persisted_organization_2).value
         assert body["scope"] == SCOPE
         assert body["subject"] == "pseudonym:eval:" + _eval_v("1")
         assert body["extraVersions"] == {}
@@ -129,7 +129,7 @@ def test_new_key_version_is_added_to_jwe(
             "/administration/key-versions",
             headers={
                 **valid_headers,
-                "x-gf-sub": persisted_organization_2.external_id.value,
+                "x-gf-sub": oin_of(persisted_organization_2).value,
             },
         )
         assert resp.status_code == 201
@@ -137,7 +137,7 @@ def test_new_key_version_is_added_to_jwe(
 
         # The JWE now carries version 2 as the subject (latest) and
         #    version 1 as an extra version.
-        eval_resp = _eval(client, persisted_organization_2.external_id, valid_headers)
+        eval_resp = _eval(client, oin_of(persisted_organization_2), valid_headers)
         assert eval_resp.status_code == 200
         body = _decrypt_jwe(eval_resp.json()["jwe"], private_key)
         assert body["subject"] == "pseudonym:eval:" + _eval_v("2")

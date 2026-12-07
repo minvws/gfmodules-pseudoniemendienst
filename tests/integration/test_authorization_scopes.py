@@ -18,7 +18,7 @@ from app.models.auth.data import AuthorizationScope
 from app.models.oin import Oin
 from app.models.personal_id import PersonalId
 from app.services.organization_public_key_service import OrganizationPublicKeyService
-from tests.conftest import personal_id_types, setup_org_and_key
+from tests.conftest import oin_of, personal_id_types, setup_org_and_key
 
 
 def test_missing_scope_header_is_rejected(
@@ -155,7 +155,7 @@ def test_oprf_eval_requires_the_oprf_scope(
 
     oprf_body = {
         "encryptedPersonalId": "Zm9v",
-        "recipientOrganization": f"oin:{persisted_organization.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(persisted_organization).value}",
         "recipientScope": "nvi",
     }
 
@@ -257,13 +257,13 @@ def test_exchange_routes_require_authentication(
     # Update headers to use the new org as the caller
     test_headers = {
         **valid_headers,
-        "x-gf-sub": str(test_org.external_id.value),
-        "x-gf-act-sub": str(test_org.external_id.value),
+        "x-gf-sub": str(oin_of(test_org).value),
+        "x-gf-act-sub": str(oin_of(test_org).value),
     }
 
     body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{test_org.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(test_org).value}",
         "recipientScope": "nvi",
     }
 
@@ -291,7 +291,7 @@ def test_exchange_reversible_pseudonym_requires_the_pseudonym_scope(
 
     reversible_pseudonym_body = {
         "personalId": mock_personal_id.as_dict(),
-        "recipientOrganization": f"oin:{persisted_organization.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(persisted_organization).value}",
         "recipientScope": "nvi",
     }
 

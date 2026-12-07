@@ -5,6 +5,8 @@ from pydantic import GetCoreSchemaHandler
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import PydanticCustomError, core_schema
 
+from app.models.identifier_type import IdentifierType
+
 # An OIN is always 20 characters:
 #   prefix (8 digits) + mainnumber (8 or 9 alphanumeric) + suffix (4 or 3 zeros)
 OIN_PATTERN = re.compile(r"^\d{8}(?:[A-Za-z0-9]{8}0{4}|[A-Za-z0-9]{9}0{3})$")
@@ -89,6 +91,15 @@ class Oin:
     @property
     def value(self) -> str:
         return self.prefix + self.number
+
+    @property
+    def type(self) -> IdentifierType:
+        return IdentifierType.OIN
+
+    @property
+    def identifier(self) -> str:
+        """The bare 20-character OIN, also for a RecipientOrganizationOin."""
+        return self.value
 
     def __str__(self) -> str:
         return self.value

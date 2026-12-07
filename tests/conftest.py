@@ -48,6 +48,7 @@ from app.enums.personal_id_type import PersonalIdType
 from app.logging.events import Log
 from app.models.auth.data import AuthorizationScope
 from app.models.auth.headers import AuthHeaders
+from app.models.external_id import ExternalId
 from app.models.oin import Oin
 from app.models.personal_id import PersonalId
 from app.services.auth.header import AuthHeaderService
@@ -636,11 +637,12 @@ def org_with_personal_id_type(
 
 def create_organization(
     db_session: DbSession,
-    external_id: Oin,
+    external_id: ExternalId | Oin,
 ) -> OrganizationEntity:
+    external_id = ExternalId.with_oin_fallback(external_id)
     org = (
         db_session.session.query(OrganizationEntity)
-        .filter(OrganizationEntity.external_id == external_id.value)
+        .filter(OrganizationEntity.external_id == external_id)
         .first()
     )
     if org:
@@ -700,9 +702,9 @@ def setup_org_and_key(
 ) -> str:
     private_key_pem, _ = generate_rsa_keypair()
     organization_public_key_service.create(
-        organization.external_id,
+        oin_of(organization),
         domains=domains,
-        raw_jws=create_signed_jws(private_key_pem, organization.external_id),
+        raw_jws=create_signed_jws(private_key_pem, oin_of(organization)),
     )
     return private_key_pem
 
@@ -745,3 +747,8 @@ def decrypt_signed(
 
     claims: dict[str, Any] = json.loads(inner.payload)
     return dict(outer.jose_header), dict(inner.jose_header), claims
+
+
+def oin_of(organization: OrganizationEntity) -> Oin:
+    """The OIN of an organization, as the exchange services still take it (until #1202)."""
+    return Oin(organization.external_id.identifier)

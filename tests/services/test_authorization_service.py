@@ -9,6 +9,7 @@ from app.exceptions.access import (
 )
 from app.models.oin import Oin
 from app.services.authorization_service import AuthorizationService
+from tests.conftest import oin_of
 
 
 def test_validate_allowed_to_request_should_succeed(
@@ -16,7 +17,7 @@ def test_validate_allowed_to_request_should_succeed(
     persisted_organization: OrganizationEntity,
 ) -> None:
     authorization_service.validate_allowed_to_request(
-        persisted_organization.external_id, PersonalIdType.OPRF
+        oin_of(persisted_organization), PersonalIdType.OPRF
     )
 
 
@@ -41,7 +42,7 @@ def test_validate_allowed_to_request_should_raise_when_not_allowed(
 ) -> None:
     with pytest.raises(NotAllowedToRequestError):
         authorization_service.validate_allowed_to_request(
-            persisted_organization.external_id, personal_id_type
+            oin_of(persisted_organization), personal_id_type
         )
 
 
@@ -50,7 +51,7 @@ def test_validate_allowed_to_receive_should_succeed(
     persisted_organization: OrganizationEntity,
 ) -> None:
     authorization_service.validate_allowed_to_receive(
-        persisted_organization.external_id, PersonalIdType.OPRF
+        oin_of(persisted_organization), PersonalIdType.OPRF
     )
 
 
@@ -75,5 +76,5 @@ def test_validate_allowed_to_receive_should_raise_when_not_allowed(
 ) -> None:
     with pytest.raises(RecipientNotFoundError):
         authorization_service.validate_allowed_to_receive(
-            persisted_organization.external_id, personal_id_type
+            oin_of(persisted_organization), personal_id_type
         )

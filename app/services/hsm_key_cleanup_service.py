@@ -9,6 +9,7 @@ from app.logging.events import (
     KEY_TYPE_REVERSIBLE_KEY,
     Log,
 )
+from app.models.identifier_type import key_identifier
 from app.services.hsm_key_version_service import HsmKeyVersionService
 from app.services.key_destroyer import KeyDestroyer
 
@@ -79,7 +80,7 @@ class HsmKeyCleanupService:
                     "expired HSM key version destroyed",
                     fields={
                         "key_type": key_type,
-                        "organization_identifier": oin.value,
+                        "organization_identifier": key_identifier(oin),
                         "destroyed_version": version.version,
                     },
                 )

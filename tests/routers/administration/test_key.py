@@ -7,7 +7,7 @@ from app.db.models.organization import OrganizationEntity
 from app.db.session import DbSession
 from app.models.auth.data import AuthorizationScope
 from app.models.oin import Oin
-from tests.conftest import create_signed_jws, generate_rsa_keypair
+from tests.conftest import create_signed_jws, generate_rsa_keypair, oin_of
 
 
 def test_post_key_should_create_new_key(
@@ -20,7 +20,7 @@ def test_post_key_should_create_new_key(
     private_key_pem, _ = generate_rsa_keypair()
 
     # Create signed JWS
-    jws = create_signed_jws(private_key_pem, persisted_organization.external_id)
+    jws = create_signed_jws(private_key_pem, oin_of(persisted_organization))
 
     # Create request body
     request_body = {
@@ -89,7 +89,7 @@ def test_get_keys_should_return_keys_for_organization(
 ) -> None:
     # Create a key for the organization
     private_key_pem, _ = generate_rsa_keypair()
-    jws = create_signed_jws(private_key_pem, persisted_organization.external_id)
+    jws = create_signed_jws(private_key_pem, oin_of(persisted_organization))
 
     # Register the key
     client.post(
@@ -131,7 +131,7 @@ def test_get_keys_should_return_empty_list_when_no_keys(
     # Create headers for this organization
     all_scopes = " ".join(scope.value for scope in AuthorizationScope)
     headers = {
-        "x-gf-sub": org_without_key_versions.external_id.value,
+        "x-gf-sub": oin_of(org_without_key_versions).value,
         "x-gf-act-sub": valid_client_organization_id.value,
         "x-gf-act-cn": valid_client_common_name,
         "x-gf-audience": expected_audiences[0],
@@ -153,7 +153,7 @@ def test_put_key_should_update_key(
 ) -> None:
     # Create a key for the organization
     private_key_pem, _ = generate_rsa_keypair()
-    jws = create_signed_jws(private_key_pem, persisted_organization.external_id)
+    jws = create_signed_jws(private_key_pem, oin_of(persisted_organization))
 
     # Register the key
     create_response = client.post(
@@ -165,7 +165,7 @@ def test_put_key_should_update_key(
 
     # Update the key with new domains
     new_private_key_pem, _ = generate_rsa_keypair()
-    new_jws = create_signed_jws(new_private_key_pem, persisted_organization.external_id)
+    new_jws = create_signed_jws(new_private_key_pem, oin_of(persisted_organization))
 
     response = client.put(
         f"/administration/keys/{key_id}",
@@ -200,7 +200,7 @@ def test_put_key_should_return_404_when_not_found(
 ) -> None:
     # Create a valid JWS for the organization
     private_key_pem, _ = generate_rsa_keypair()
-    jws = create_signed_jws(private_key_pem, persisted_organization.external_id)
+    jws = create_signed_jws(private_key_pem, oin_of(persisted_organization))
 
     # Use a non-existent key ID
     non_existent_id = uuid4()
@@ -222,7 +222,7 @@ def test_delete_key_should_delete_key(
 ) -> None:
     # Create a key for the organization
     private_key_pem, _ = generate_rsa_keypair()
-    jws = create_signed_jws(private_key_pem, persisted_organization.external_id)
+    jws = create_signed_jws(private_key_pem, oin_of(persisted_organization))
 
     # Register the key
     create_response = client.post(
@@ -276,7 +276,7 @@ def test_put_key_should_return_422_when_invalid_request_body(
 ) -> None:
     # Create a key for the organization
     private_key_pem, _ = generate_rsa_keypair()
-    jws = create_signed_jws(private_key_pem, persisted_organization.external_id)
+    jws = create_signed_jws(private_key_pem, oin_of(persisted_organization))
 
     # Register the key
     create_response = client.post(

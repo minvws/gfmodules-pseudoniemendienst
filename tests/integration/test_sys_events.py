@@ -21,7 +21,7 @@ from app.models.oin import Oin, RecipientOrganizationOin
 from app.models.requests.oprf import BlindRequest
 from app.services.oprf.oprf_service import OprfService
 from app.services.organization_public_key_service import OrganizationPublicKeyService
-from tests.conftest import blinded_input
+from tests.conftest import blinded_input, oin_of
 from tests.test_config import get_test_config
 
 # Constants for logger names
@@ -43,7 +43,7 @@ def blind_request(persisted_organization: OrganizationEntity) -> BlindRequest:
     return BlindRequest(
         encryptedPersonalId=blinded_input(),
         recipientOrganization=RecipientOrganizationOin(
-            f"oin:{persisted_organization.external_id.value}"
+            f"oin:{oin_of(persisted_organization).value}"
         ),
         recipientScope="nvi",
     )
@@ -106,12 +106,12 @@ def test_unhandled_exception_emits_sys_event_and_returns_500(
                 "/oprf/eval",
                 json={
                     "encryptedPersonalId": "Zm9v",
-                    "recipientOrganization": f"oin:{persisted_organization.external_id.value}",
+                    "recipientOrganization": f"oin:{oin_of(persisted_organization).value}",
                     "recipientScope": "nvi",
                 },
                 headers={
                     **valid_headers,
-                    "x-gf-sub": persisted_organization.external_id.value,
+                    "x-gf-sub": oin_of(persisted_organization).value,
                 },
             )
             print(response.text)

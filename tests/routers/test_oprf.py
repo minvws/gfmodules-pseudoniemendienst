@@ -14,7 +14,7 @@ from app.exceptions.pseudonym import (
 )
 from app.models.auth.data import AuthorizationScope
 from app.services.organization_public_key_service import OrganizationPublicKeyService
-from tests.conftest import blinded_input, setup_org_and_key
+from tests.conftest import blinded_input, oin_of, setup_org_and_key
 
 
 def test_post_eval_should_return_jwe(
@@ -37,7 +37,7 @@ def test_post_eval_should_return_jwe(
 
     request_body = {
         "encryptedPersonalId": blinded_input(),
-        "recipientOrganization": f"oin:{persisted_organization.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(persisted_organization).value}",
         "recipientScope": "test_scope",
     }
 
@@ -102,7 +102,7 @@ def test_post_eval_should_return_400_when_invalid_base64(
 
     request_body = {
         "encryptedPersonalId": "!!!",
-        "recipientOrganization": f"oin:{persisted_organization.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(persisted_organization).value}",
         "recipientScope": "test_scope",
     }
 
@@ -121,7 +121,7 @@ def test_post_eval_should_return_404_when_no_public_key_for_scope(
     # Don't set up a public key for the scope - this should trigger 404
     request_body = {
         "encryptedPersonalId": blinded_input(),
-        "recipientOrganization": f"oin:{persisted_organization.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(persisted_organization).value}",
         "recipientScope": "non_existent_scope",
     }
 
@@ -147,7 +147,7 @@ def test_post_eval_should_return_502_when_hsm_refused(
 
     request_body = {
         "encryptedPersonalId": blinded_input(),
-        "recipientOrganization": f"oin:{persisted_organization.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(persisted_organization).value}",
         "recipientScope": "test_scope",
     }
 
@@ -177,7 +177,7 @@ def test_post_eval_should_return_503_when_hsm_unreachable(
 
     request_body = {
         "encryptedPersonalId": blinded_input(),
-        "recipientOrganization": f"oin:{persisted_organization.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(persisted_organization).value}",
         "recipientScope": "test_scope",
     }
 
@@ -207,7 +207,7 @@ def test_post_eval_should_return_504_when_hsm_timeout(
 
     request_body = {
         "encryptedPersonalId": blinded_input(),
-        "recipientOrganization": f"oin:{persisted_organization.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(persisted_organization).value}",
         "recipientScope": "test_scope",
     }
 
@@ -262,7 +262,7 @@ def test_post_eval_should_return_404_when_unknown_oin(
     """Tests that unknown OIN returns 404."""
     headers = headers_with_scopes(AuthorizationScope.OPRF_PSEUDONYM)
     # Set the sender organization to ensure authorization passes
-    headers["x-gf-sub"] = persisted_organization.external_id.value
+    headers["x-gf-sub"] = oin_of(persisted_organization).value
     # Use a valid but unknown OIN
     unknown_oin = "oin:00000099000000004000"
     request_body = {
@@ -293,10 +293,10 @@ def test_post_eval_should_return_404_when_recipient_not_found(
 
     headers = headers_with_scopes(AuthorizationScope.OPRF_PSEUDONYM)
     # Set the sender organization to ensure authorization passes
-    headers["x-gf-sub"] = persisted_organization.external_id.value
+    headers["x-gf-sub"] = oin_of(persisted_organization).value
     request_body = {
         "encryptedPersonalId": blinded_input(),
-        "recipientOrganization": f"oin:{persisted_organization.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(persisted_organization).value}",
         "recipientScope": "test_scope",
     }
 
@@ -328,10 +328,10 @@ def test_post_eval_should_return_400_with_detail_when_invalid_blinded_input(
 
     headers = headers_with_scopes(AuthorizationScope.OPRF_PSEUDONYM)
     # Set the sender organization to ensure authorization passes
-    headers["x-gf-sub"] = persisted_organization.external_id.value
+    headers["x-gf-sub"] = oin_of(persisted_organization).value
     request_body = {
         "encryptedPersonalId": blinded_input(),
-        "recipientOrganization": f"oin:{persisted_organization.external_id.value}",
+        "recipientOrganization": f"oin:{oin_of(persisted_organization).value}",
         "recipientScope": "test_scope",
     }
 
