@@ -26,6 +26,7 @@ from app.services.oprf.evaluators import HsmOprfEvaluator, OprfHsmKeyLabel
 from tests.conftest import (
     create_signed_jws,
     generate_rsa_keypair,
+    oin_of,
 )
 
 # Constants for logger names
@@ -127,21 +128,21 @@ def test_lazy_oprf_key_generation_emits_key_generated(
             "requests.Session.request",
             side_effect=[
                 _hsm_no_such_key(
-                    persisted_organization.external_id
+                    oin_of(persisted_organization)
                 ),  # oprf_evaluate: key does not exist yet
                 _hsm_response({"result": "ok"}),  # keygen
                 _hsm_response({"result": "AAAA"}),  # oprf_evaluate, retried
             ],
         ),
     ):
-        hsm_oprf_evaluator.evaluate(persisted_organization.external_id, b"blinded")
+        hsm_oprf_evaluator.evaluate(oin_of(persisted_organization), b"blinded")
 
     events = _events(records, Log.KEY_GENERATED.event_id)
     assert len(events) == 1
     record = events[0]
     assert record.levelno == logging.INFO
     assert record.key_type == "oprf_secret"  # type: ignore[attr-defined]
-    assert record.organization_identifier == persisted_organization.external_id.value  # type: ignore[attr-defined]
+    assert record.organization_identifier == oin_of(persisted_organization).value  # type: ignore[attr-defined]
     assert record.secret_id == str(  # type: ignore[attr-defined]
         OprfHsmKeyLabel(persisted_organization.external_id, 1)
     )
@@ -177,7 +178,7 @@ def test_cleanup_emits_key_version_destroyed(
         assert record.levelno == logging.WARNING
         assert (
             record.organization_identifier  # type: ignore[attr-defined]
-            == persisted_organization.external_id.value
+            == oin_of(persisted_organization).value
         )
         assert record.destroyed_version == 7  # type: ignore[attr-defined]
     assert not _events(records, Log.HSM_OPERATION_FAILED.event_id)
@@ -191,7 +192,7 @@ def test_register_public_key_emits_registered(
 ) -> None:
     """Tests that registering a public key emits DECRYPT_PUBKEY_REGISTERED (250404)."""
     records = record_logs(ORG_PUBKEY_SERVICE_LOGGER)
-    oin = persisted_organization.external_id
+    oin = oin_of(persisted_organization)
     private_key, _ = generate_rsa_keypair()
 
     response = client.post(
@@ -222,7 +223,7 @@ def test_delete_public_key_emits_deleted_once(
     valid_headers: dict[str, str],
 ) -> None:
     records = record_logs("app.services.organization_public_key_service")
-    oin = persisted_organization.external_id
+    oin = oin_of(persisted_organization)
     headers = _auth_headers(valid_headers, oin)
     private_key, _ = generate_rsa_keypair()
     created = client.post(
@@ -251,7 +252,7 @@ def test_update_public_key_emits_registered(
 ) -> None:
     """Tests that updating a public key emits DECRYPT_PUBKEY_REGISTERED (250404)."""
     records = record_logs(ORG_PUBKEY_SERVICE_LOGGER)
-    oin = persisted_organization.external_id
+    oin = oin_of(persisted_organization)
     headers = _auth_headers(valid_headers, oin)
     private_key, _ = generate_rsa_keypair()
     created = client.post(
@@ -286,7 +287,7 @@ def test_register_public_key_for_other_oin_emits_rejected(
 ) -> None:
     """Tests that registering a public key for a different OIN emits DECRYPT_PUBKEY_REJECTED (250405)."""
     records = record_logs(ORG_PUBKEY_SERVICE_LOGGER)
-    oin = persisted_organization.external_id
+    oin = oin_of(persisted_organization)
     private_key, _ = generate_rsa_keypair()
     # Proof of possession is bound to the wrong organization (valid_organization_id_2).
     jws = create_signed_jws(private_key, valid_organization_id_2)
@@ -316,7 +317,7 @@ def test_register_non_rsa_public_key_emits_rejected(
 ) -> None:
     """Tests that registering a non-RSA public key emits DECRYPT_PUBKEY_REJECTED (250405)."""
     records = record_logs(ORG_PUBKEY_SERVICE_LOGGER)
-    oin = persisted_organization.external_id
+    oin = oin_of(persisted_organization)
     # Generate an EC key (not RSA)
     private_key = (
         JWK.generate(kty="EC", crv="P-256")
@@ -346,7 +347,7 @@ def test_register_malformed_jws_emits_rejected_without_algorithm(
 ) -> None:
     """Tests that registering a malformed JWS emits DECRYPT_PUBKEY_REJECTED (250405)."""
     records = record_logs(ORG_PUBKEY_SERVICE_LOGGER)
-    oin = persisted_organization.external_id
+    oin = oin_of(persisted_organization)
 
     response = client.post(
         "/administration/keys",
@@ -369,7 +370,7 @@ def test_register_public_key_duplicate_domain_emits_rejected(
 ) -> None:
     """Tests that registering a public key for a duplicate domain emits DECRYPT_PUBKEY_REJECTED (250405)."""
     records = record_logs(ORG_PUBKEY_SERVICE_LOGGER)
-    oin = persisted_organization.external_id
+    oin = oin_of(persisted_organization)
     headers = _auth_headers(valid_headers, oin)
     # Register two keys for the same domain
     for _ in range(2):
@@ -474,7 +475,7 @@ def test_existing_oprf_key_does_not_emit_key_generated(
             side_effect=[_hsm_response({"result": "AAAA"})],  # Key exists
         ),
     ):
-        hsm_oprf_evaluator.evaluate(persisted_organization.external_id, b"blinded")
+        hsm_oprf_evaluator.evaluate(oin_of(persisted_organization), b"blinded")
 
     assert not _events(records, Log.KEY_GENERATED.event_id)
 
@@ -499,15 +500,13 @@ def test_oprf_key_created_by_another_instance_emits_nothing(
         patch(
             "requests.Session.request",
             side_effect=[
-                _hsm_no_such_key(persisted_organization.external_id),
+                _hsm_no_such_key(oin_of(persisted_organization)),
                 _hsm_response({"error_description": "Object already exists"}, 422),
                 _hsm_response({"result": "AAAA"}),
             ],
         ),
     ):
-        result = hsm_oprf_evaluator.evaluate(
-            persisted_organization.external_id, b"blinded"
-        )
+        result = hsm_oprf_evaluator.evaluate(oin_of(persisted_organization), b"blinded")
 
     assert result == {1: base64.b64decode("AAAA")}
     assert not _events(records, Log.KEY_GENERATED.event_id)
@@ -529,7 +528,7 @@ def test_hsm_http_error_emits_operation_failed(
         ),
         pytest.raises(requests.HTTPError),
     ):
-        hsm_oprf_evaluator.evaluate(persisted_organization.external_id, b"blinded")
+        hsm_oprf_evaluator.evaluate(oin_of(persisted_organization), b"blinded")
 
     events = _events(records, Log.HSM_OPERATION_FAILED.event_id)
     assert len(events) == 1
@@ -555,14 +554,14 @@ def test_hsm_keygen_without_result_emits_operation_failed(
         patch(
             "requests.Session.request",
             side_effect=[
-                _hsm_no_such_key(persisted_organization.external_id),
+                _hsm_no_such_key(oin_of(persisted_organization)),
                 # Keygen fails without result
                 _hsm_response({"error": "denied"}),
             ],
         ),
         pytest.raises(ValueError),
     ):
-        hsm_oprf_evaluator.evaluate(persisted_organization.external_id, b"blinded")
+        hsm_oprf_evaluator.evaluate(oin_of(persisted_organization), b"blinded")
 
     events = _events(records, Log.HSM_OPERATION_FAILED.event_id)
     assert len(events) == 1
@@ -590,7 +589,7 @@ def test_create_key_version_emits_rotation_started(
     assert record.key_type == "oprf_secret"  # type: ignore[attr-defined]
     assert (
         record.organization_identifier  # type: ignore[attr-defined]
-        == persisted_organization.external_id.value
+        == oin_of(persisted_organization).value
     )
     assert record.previous_version == 1  # type: ignore[attr-defined]
     assert record.new_version == 2  # type: ignore[attr-defined]
@@ -622,7 +621,7 @@ def test_update_key_version_with_until_dt_emits_grace_started(
     assert record.key_type == "oprf_secret"  # type: ignore[attr-defined]
     assert (
         record.organization_identifier  # type: ignore[attr-defined]
-        == persisted_organization.external_id.value
+        == oin_of(persisted_organization).value
     )
     assert record.previous_version == created["version"]  # type: ignore
     assert record.grace_end == until_dt.isoformat()  # type: ignore

@@ -14,7 +14,12 @@ from app.exceptions.registration import (
 )
 from app.models.oin import Oin
 from app.services.organization_public_key_service import OrganizationPublicKeyService
-from tests.conftest import create_signed_jws, generate_rsa_keypair, setup_org_and_key
+from tests.conftest import (
+    create_signed_jws,
+    generate_rsa_keypair,
+    oin_of,
+    setup_org_and_key,
+)
 
 
 def test_create_should_succeed(
@@ -23,10 +28,10 @@ def test_create_should_succeed(
     db_session: DbSession,
 ) -> None:
     private_key_pem, _ = generate_rsa_keypair()
-    raw_jws = create_signed_jws(private_key_pem, persisted_organization.external_id)
+    raw_jws = create_signed_jws(private_key_pem, oin_of(persisted_organization))
 
     result = organization_public_key_service.create(
-        org_id=persisted_organization.external_id,
+        org_id=oin_of(persisted_organization),
         domains=["test_domain"],
         raw_jws=raw_jws,
     )
@@ -65,11 +70,11 @@ def test_create_should_raise_when_domain_already_registered(
     )
 
     private_key_pem, _ = generate_rsa_keypair()
-    raw_jws = create_signed_jws(private_key_pem, persisted_organization.external_id)
+    raw_jws = create_signed_jws(private_key_pem, oin_of(persisted_organization))
 
     with pytest.raises(DomainAlreadyRegisteredError):
         organization_public_key_service.create(
-            org_id=persisted_organization.external_id,
+            org_id=oin_of(persisted_organization),
             domains=["test_domain"],
             raw_jws=raw_jws,
         )
@@ -81,7 +86,7 @@ def test_create_should_raise_when_jws_invalid(
 ) -> None:
     with pytest.raises(InvalidJwsError):
         organization_public_key_service.create(
-            org_id=persisted_organization.external_id,
+            org_id=oin_of(persisted_organization),
             domains=["test_domain"],
             raw_jws="invalid_jws",
         )
@@ -99,17 +104,15 @@ def test_update_should_succeed(
         domains=["domain1"],
     )
 
-    keys = organization_public_key_service.get_by_org(
-        persisted_organization.external_id
-    )
+    keys = organization_public_key_service.get_by_org(oin_of(persisted_organization))
     key_id = uuid.UUID(keys[0]["id"])
 
     new_private_key_pem, _ = generate_rsa_keypair()
-    raw_jws = create_signed_jws(new_private_key_pem, persisted_organization.external_id)
+    raw_jws = create_signed_jws(new_private_key_pem, oin_of(persisted_organization))
 
     result = organization_public_key_service.update(
         id=key_id,
-        org_id=persisted_organization.external_id,
+        org_id=oin_of(persisted_organization),
         domains=["domain2"],
         raw_jws=raw_jws,
     )
@@ -139,12 +142,12 @@ def test_update_should_raise_when_key_not_found(
     persisted_organization: OrganizationEntity,
 ) -> None:
     private_key_pem, _ = generate_rsa_keypair()
-    raw_jws = create_signed_jws(private_key_pem, persisted_organization.external_id)
+    raw_jws = create_signed_jws(private_key_pem, oin_of(persisted_organization))
 
     with pytest.raises(PublicKeyNotFoundError):
         organization_public_key_service.update(
             id=uuid.uuid4(),
-            org_id=persisted_organization.external_id,
+            org_id=oin_of(persisted_organization),
             domains=["test_domain"],
             raw_jws=raw_jws,
         )
@@ -165,18 +168,16 @@ def test_update_should_raise_when_domain_already_registered(
         domains=["domain2"],
     )
 
-    keys = organization_public_key_service.get_by_org(
-        persisted_organization.external_id
-    )
+    keys = organization_public_key_service.get_by_org(oin_of(persisted_organization))
     key_id = uuid.UUID(keys[0]["id"])
 
     new_private_key_pem, _ = generate_rsa_keypair()
-    raw_jws = create_signed_jws(new_private_key_pem, persisted_organization.external_id)
+    raw_jws = create_signed_jws(new_private_key_pem, oin_of(persisted_organization))
 
     with pytest.raises(DomainAlreadyRegisteredError):
         organization_public_key_service.update(
             id=key_id,
-            org_id=persisted_organization.external_id,
+            org_id=oin_of(persisted_organization),
             domains=["domain2"],
             raw_jws=raw_jws,
         )
@@ -192,15 +193,13 @@ def test_update_should_raise_when_jws_invalid(
         domains=["domain1"],
     )
 
-    keys = organization_public_key_service.get_by_org(
-        persisted_organization.external_id
-    )
+    keys = organization_public_key_service.get_by_org(oin_of(persisted_organization))
     key_id = uuid.UUID(keys[0]["id"])
 
     with pytest.raises(InvalidJwsError):
         organization_public_key_service.update(
             id=key_id,
-            org_id=persisted_organization.external_id,
+            org_id=oin_of(persisted_organization),
             domains=["domain2"],
             raw_jws="invalid_jws",
         )
@@ -216,9 +215,7 @@ def test_get_by_id_should_return_key_when_exists(
         domains=["test_domain"],
     )
 
-    keys = organization_public_key_service.get_by_org(
-        persisted_organization.external_id
-    )
+    keys = organization_public_key_service.get_by_org(oin_of(persisted_organization))
     key_id = uuid.UUID(keys[0]["id"])
 
     result = organization_public_key_service.get_by_id(key_id)
@@ -249,9 +246,7 @@ def test_get_by_org_should_return_keys(
         domains=["domain2"],
     )
 
-    result = organization_public_key_service.get_by_org(
-        persisted_organization.external_id
-    )
+    result = organization_public_key_service.get_by_org(oin_of(persisted_organization))
 
     assert len(result) == 2
     assert result[0]["domains"] == ["domain1"]
@@ -270,9 +265,7 @@ def test_get_by_org_should_return_empty_list(
     organization_public_key_service: OrganizationPublicKeyService,
     persisted_organization: OrganizationEntity,
 ) -> None:
-    result = organization_public_key_service.get_by_org(
-        persisted_organization.external_id
-    )
+    result = organization_public_key_service.get_by_org(oin_of(persisted_organization))
     assert result == []
 
 
@@ -287,7 +280,7 @@ def test_get_by_org_and_domain_should_return_key_when_domain_matches(
     )
 
     result = organization_public_key_service.get_by_org_and_domain(
-        persisted_organization.external_id, "test_domain"
+        oin_of(persisted_organization), "test_domain"
     )
 
     assert isinstance(result, OrganizationPublicKeyEntity)
@@ -305,7 +298,7 @@ def test_get_by_org_and_domain_should_return_key_when_wildcard_matches(
     )
 
     result = organization_public_key_service.get_by_org_and_domain(
-        persisted_organization.external_id, "test_domain"
+        oin_of(persisted_organization), "test_domain"
     )
 
     assert isinstance(result, OrganizationPublicKeyEntity)
@@ -328,7 +321,7 @@ def test_get_by_org_and_domain_should_raise_when_domain_not_registered(
 ) -> None:
     with pytest.raises(DomainNotRegisteredError):
         organization_public_key_service.get_by_org_and_domain(
-            persisted_organization.external_id, "unregistered_domain"
+            oin_of(persisted_organization), "unregistered_domain"
         )
 
 
@@ -342,12 +335,10 @@ def test_delete_should_succeed(
         domains=["test_domain"],
     )
 
-    keys = organization_public_key_service.get_by_org(
-        persisted_organization.external_id
-    )
+    keys = organization_public_key_service.get_by_org(oin_of(persisted_organization))
     key_id = uuid.UUID(keys[0]["id"])
 
-    organization_public_key_service.delete(key_id, persisted_organization.external_id)
+    organization_public_key_service.delete(key_id, oin_of(persisted_organization))
 
     result = organization_public_key_service.get_by_id(key_id)
     assert result is None
@@ -367,5 +358,5 @@ def test_delete_should_raise_when_key_not_found(
 ) -> None:
     with pytest.raises(PublicKeyNotFoundError):
         organization_public_key_service.delete(
-            uuid.uuid4(), persisted_organization.external_id
+            uuid.uuid4(), oin_of(persisted_organization)
         )
