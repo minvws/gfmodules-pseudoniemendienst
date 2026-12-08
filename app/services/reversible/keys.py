@@ -82,17 +82,21 @@ class LocalReversibleKeyOperations(ReversibleKeyOperations):
     ) -> bytes:
         padder = padding.PKCS7(128).padder()
         padded = padder.update(data) + padder.finalize()
-        encryptor = Cipher(
-            algorithms.AES(self._key(organization, version, "aes")), modes.CBC(iv)
-        ).encryptor()
+        aes = algorithms.AES(self._key(organization, version, "aes"))
+        # CBC is intended (Sonar S5542): the IV is a deterministic HMAC over the subject
+        # (Double-HMAC-IV, PRS-AK-F0XF) and is verified on reversal, and the HSM
+        # uses the same AES_CBC_PAD mechanism.
+        encryptor = Cipher(aes, modes.CBC(iv)).encryptor()  # NOSONAR
         return encryptor.update(padded) + encryptor.finalize()
 
     def decrypt(
         self, organization: ExternalId, version: int, iv: bytes, data: bytes
     ) -> bytes:
-        decryptor = Cipher(
-            algorithms.AES(self._key(organization, version, "aes")), modes.CBC(iv)
-        ).decryptor()
+        aes = algorithms.AES(self._key(organization, version, "aes"))
+        # CBC is intended (Sonar S5542): the IV is a deterministic HMAC over the subject
+        # (Double-HMAC-IV, PRS-AK-F0XF) and is verified on reversal, and the HSM
+        # uses the same AES_CBC_PAD mechanism.
+        decryptor = Cipher(aes, modes.CBC(iv)).decryptor()  # NOSONAR
         padded = decryptor.update(data) + decryptor.finalize()
         unpadder = padding.PKCS7(128).unpadder()
         return unpadder.update(padded) + unpadder.finalize()
