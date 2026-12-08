@@ -50,7 +50,7 @@ def irreversible_pseudonym_sender_org(
     # Check if organization already exists
     org = (
         db_session.session.query(OrganizationEntity)
-        .filter(OrganizationEntity.external_id == valid_organization_id.identifier)
+        .filter(OrganizationEntity.external_id == valid_organization_id)
         .first()
     )
 
