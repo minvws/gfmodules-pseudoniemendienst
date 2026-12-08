@@ -73,3 +73,7 @@ updates:
     groups:
       compose-patch-minor:
         update-types: [patch, minor] # Major versions not grouped, one PR per breaking change
+    ignore:
+      # PostgreSQL is pinned to major version 17
+      - dependency-name: "postgres"
+        versions: [">= 18"]
