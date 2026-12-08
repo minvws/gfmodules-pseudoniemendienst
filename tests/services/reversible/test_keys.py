@@ -4,13 +4,26 @@ from unittest.mock import MagicMock, patch
 import pytest
 from requests.exceptions import ConnectionError, HTTPError
 
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
+from app.models.identifier_type import OrganizationIdentifier
+from app.models.oin import Oin, RecipientOrganizationOin
+from app.services.hkdf import hkdf_derive
 from app.services.hsm.client import HsmKeyNotFound
 from app.services.reversible.keys import (
     HsmReversibleKeyOperations,
     LocalReversibleKeyOperations,
     ReversibleKeyLabel,
 )
+
+OIN = "00000099000000001000"
+MASTER_KEY = b"\x01" * 32
+
+# The same OIN organization in each of its forms
+SAME_OIN: list[OrganizationIdentifier] = [
+    Oin(OIN),
+    RecipientOrganizationOin(f"oin:{OIN}"),
+    ExternalId(f"oin:{OIN}"),
+]
 
 
 def test_reversible_key_label_str_should_format_correctly(
@@ -303,3 +316,51 @@ def test_hsm_reversible_key_operations_destroy_should_raise_when_hsm_unreachable
 
     with pytest.raises(ConnectionError):
         hsm_reversible_key_operations.destroy(valid_organization_id, 1)
+
+
+@pytest.mark.parametrize("organization", SAME_OIN)
+def test_reversible_key_labels_of_an_oin_are_unchanged(
+    organization: OrganizationIdentifier,
+) -> None:
+    # The labels of the HSM keys that exist already
+    assert str(ReversibleKeyLabel(organization, 3, "aes")) == f"oin-{OIN}-rp-v3-aes"
+    assert str(ReversibleKeyLabel(organization, 3, "hmac")) == f"oin-{OIN}-rp-v3-hmac"
+
+
+@pytest.mark.parametrize("identifier_type", ["ura", "kvk"])
+def test_reversible_key_labels_of_other_types_carry_their_type(
+    identifier_type: str,
+) -> None:
+    organization = ExternalId(f"{identifier_type}:12345678")
+
+    assert (
+        str(ReversibleKeyLabel(organization, 1, "aes"))
+        == f"{identifier_type}-12345678-rp-v1-aes"
+    )
+    assert (
+        str(ReversibleKeyLabel(organization, 1, "hmac"))
+        == f"{identifier_type}-12345678-rp-v1-hmac"
+    )
+
+
+@pytest.mark.parametrize("organization", SAME_OIN)
+def test_local_reversible_keys_of_an_oin_are_unchanged(
+    organization: OrganizationIdentifier,
+) -> None:
+    operations = LocalReversibleKeyOperations(MASTER_KEY)
+
+    # The derivation input the local keys were created with before external ids
+    for kind in ("aes", "hmac"):
+        assert operations._key(organization, 1, kind) == hkdf_derive(
+            MASTER_KEY, f"prs:rp:{kind}:{OIN}:v1".encode(), 32
+        )
+
+
+def test_local_reversible_keys_differ_for_a_ura_and_a_kvk_with_the_same_number() -> (
+    None
+):
+    operations = LocalReversibleKeyOperations(MASTER_KEY)
+    ura, kvk = ExternalId("ura:12345678"), ExternalId("kvk:12345678")
+
+    assert operations._key(ura, 1, "aes") != operations._key(kvk, 1, "aes")
+    assert operations._key(ura, 1, "hmac") != operations._key(kvk, 1, "hmac")
