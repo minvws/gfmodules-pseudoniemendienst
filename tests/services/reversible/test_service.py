@@ -15,7 +15,7 @@ from app.exceptions.pseudonym import (
     PseudonymOperationError,
     PseudonymVersionDestroyedError,
 )
-from app.models.oin import Oin, RecipientOrganizationOin
+from app.models.external_id import ExternalId, RecipientOrganization
 from app.models.personal_id import PersonalId
 from app.services.reversible.service import (
     ReversiblePseudonym,
@@ -151,7 +151,7 @@ def test_reverse_should_return_reversed_pseudonym_hsm(
     value = base64.urlsafe_b64encode(blob).decode("ascii")
 
     # Create the expected subject that will be decrypted
-    subject = f"{mock_personal_id.as_str()}|oin:{persisted_organization.external_id.value}|test_scope"
+    subject = f"{mock_personal_id.as_str()}|oin:{persisted_organization.external_id.identifier}|test_scope"
 
     # Mock the service methods
     reversible_pseudonym_service._keys.decrypt = MagicMock(  # type: ignore
@@ -166,10 +166,7 @@ def test_reverse_should_return_reversed_pseudonym_hsm(
     )
 
     assert result.personal_id == mock_personal_id
-    assert (
-        result.recipient_organization
-        == f"oin:{persisted_organization.external_id.value}"
-    )
+    assert result.recipient_organization == str(persisted_organization.external_id)
     assert result.recipient_scope == "test_scope"
     assert result.version == 1
 
@@ -192,10 +189,7 @@ def test_reverse_should_return_reversed_pseudonym_local(
     )
 
     assert result.personal_id == mock_personal_id
-    assert (
-        result.recipient_organization
-        == f"oin:{persisted_organization.external_id.value}"
-    )
+    assert result.recipient_organization == str(persisted_organization.external_id)
     assert result.recipient_scope == "test_scope"
     assert result.version == pseudonym.version
 
@@ -269,7 +263,7 @@ def test_pseudonym_changes_with_input_scope_organization_and_version_local(
 
     # Different organization (create a new one)
     other_org = OrganizationEntity(
-        external_id=Oin("00000099000000009000"),
+        external_id=ExternalId("oin:00000099000000009000"),
         name="other org",
         receive_personal_id_types=[],
         request_personal_id_types=[],
@@ -441,7 +435,7 @@ def test_reverse_should_raise_when_iv_mismatch_hsm(
     value = base64.urlsafe_b64encode(blob).decode("ascii")
 
     # Create the subject that will be decrypted
-    subject = f"{mock_personal_id.as_str()}|oin:{persisted_organization.external_id.value}|test_scope"
+    subject = f"{mock_personal_id.as_str()}|oin:{persisted_organization.external_id.identifier}|test_scope"
 
     # Mock decrypt to return subject
     reversible_pseudonym_service._keys.decrypt = MagicMock(  # type: ignore
@@ -465,16 +459,14 @@ def test_reverse_should_raise_when_wrong_organization_hsm(
     ciphertext: bytes,
     iv: bytes,
     mock_personal_id: PersonalId,
-    valid_organization_id_2: Oin,
+    valid_organization_id_2: ExternalId,
 ) -> None:
     # Create a valid blob
     blob = bytes([1]) + version.to_bytes(2, "big") + ciphertext + iv
     value = base64.urlsafe_b64encode(blob).decode("ascii")
 
     # Create a subject with a DIFFERENT organization
-    subject = (
-        f"{mock_personal_id.as_str()}|oin:{valid_organization_id_2.value}|test_scope"
-    )
+    subject = f"{mock_personal_id.as_str()}|oin:{valid_organization_id_2.identifier}|test_scope"
 
     # Mock decrypt to return subject with different org
     reversible_pseudonym_service._keys.decrypt = MagicMock(  # type: ignore
@@ -496,18 +488,16 @@ def test_recipient_with_prefix_gives_the_same_pseudonym_local(
     mock_personal_id: PersonalId,
     persisted_organization: OrganizationEntity,
 ) -> None:
-    """Tests that RecipientOrganizationOin (with oin: prefix) gives the same pseudonym as Oin."""
-    # Generate with Oin
+    """Tests that RecipientOrganization (with oin: prefix) gives the same pseudonym as ExternalId."""
+    # Generate with ExternalId
     with_oin = local_reversible_pseudonym_service.generate(
         mock_personal_id,
         persisted_organization.external_id,
         "test_scope",
     )
 
-    # Generate with RecipientOrganizationOin (prefixed)
-    prefixed = RecipientOrganizationOin(
-        f"oin:{persisted_organization.external_id.value}"
-    )
+    # Generate with RecipientOrganization (prefixed)
+    prefixed = RecipientOrganization(str(persisted_organization.external_id))
     with_prefixed = local_reversible_pseudonym_service.generate(
         mock_personal_id,
         prefixed,
@@ -556,7 +546,7 @@ def test_without_active_version_generation_fails_local(
     local_reversible_pseudonym_service: ReversiblePseudonymService,
     mock_personal_id: PersonalId,
     db_session: DbSession,
-    valid_organization_id_2: Oin,
+    valid_organization_id_2: ExternalId,
 ) -> None:
     """Tests that generation fails if the organization has no active key versions."""
     from app.db.models.organization import OrganizationEntity
@@ -589,7 +579,7 @@ def test_reverse_for_another_organization_fails_local(
     """Tests that reversing a pseudonym for the wrong organization fails."""
     # Create a second organization
     other_org = OrganizationEntity(
-        external_id=Oin("00000099000000003000"),
+        external_id=ExternalId("oin:00000099000000003000"),
         name="other org",
         receive_personal_id_types=[],
         request_personal_id_types=[],
@@ -698,10 +688,7 @@ def test_roundtrip_local(
     )
 
     assert reversed_.personal_id == mock_personal_id
-    assert (
-        reversed_.recipient_organization
-        == f"oin:{persisted_organization.external_id.value}"
-    )
+    assert reversed_.recipient_organization == str(persisted_organization.external_id)
     assert reversed_.recipient_scope == "test_scope"
     assert reversed_.version == pseudonym.version
 

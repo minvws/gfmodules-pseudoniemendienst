@@ -42,7 +42,7 @@ def oprf_test_router_context(
     )
     return OprfTestRouterContext(
         oprf_input="could_be_personal_id_or_not",
-        recipient_organization=f"oin:{persisted_organization.external_id.value}",
+        recipient_organization=str(persisted_organization.external_id),
         recipient_scope=recipient_domain,
         private_key_pem=private_key_pem,
     )

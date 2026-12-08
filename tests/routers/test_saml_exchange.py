@@ -5,19 +5,19 @@ from starlette.testclient import TestClient
 
 from app.db.models.organization import OrganizationEntity
 from app.models.auth.data import AuthorizationScope
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 
 
 @pytest.fixture
 def valid_saml_headers(
-    valid_organization_id_2: Oin,
-    valid_client_organization_id: Oin,
+    valid_organization_id_2: ExternalId,
+    valid_client_organization_id: ExternalId,
     valid_client_common_name: str,
     expected_audiences: list[str],
 ) -> dict[str, str]:
     return {
-        "x-gf-sub": valid_organization_id_2.value,
-        "x-gf-act-sub": valid_client_organization_id.value,
+        "x-gf-sub": valid_organization_id_2.identifier,
+        "x-gf-act-sub": valid_client_organization_id.identifier,
         "x-gf-act-cn": valid_client_common_name,
         "x-gf-audience": "".join(expected_audiences),
         "x-gf-scope": AuthorizationScope.SAML_PSEUDONYM.value,

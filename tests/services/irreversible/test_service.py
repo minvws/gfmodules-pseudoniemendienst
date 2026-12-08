@@ -16,7 +16,7 @@ from app.exceptions.pseudonym import (
     HsmUnreachableError,
     NoActiveKeyVersionError,
 )
-from app.models.oin import Oin, RecipientOrganizationOin
+from app.models.external_id import ExternalId, RecipientOrganization
 from app.models.personal_id import PersonalId
 from app.services.hsm_key_version_service import HsmKeyVersionService
 from app.services.irreversible.keys import LocalIrreversibleKeyOperations
@@ -243,19 +243,17 @@ def test_generate_should_handle_oin_prefix(
     mock_personal_id: PersonalId,
 ) -> None:
     """Tests that OIN with or without prefix gives the same pseudonym."""
-    # Generate with plain Oin
+    # Generate with plain ExternalId
     plain = local_irreversible_pseudonym_service.generate(
         personal_id=mock_personal_id,
         recipient=persisted_organization.external_id,
         recipient_scope="test_scope",
     )
 
-    # Generate with RecipientOrganizationOin (has "oin:" prefix)
+    # Generate with RecipientOrganization (has "oin:" prefix)
     prefixed = local_irreversible_pseudonym_service.generate(
         personal_id=mock_personal_id,
-        recipient=RecipientOrganizationOin(
-            f"oin:{persisted_organization.external_id.value}"
-        ),
+        recipient=RecipientOrganization(str(persisted_organization.external_id)),
         recipient_scope="test_scope",
     )
 
@@ -345,7 +343,7 @@ def test_generate_should_include_older_pseudonyms_during_grace_period(
 def test_irreversible_and_reversible_keys_are_separate(
     local_irreversible_key_operations: LocalIrreversibleKeyOperations,
     local_reversible_key_operations: LocalReversibleKeyOperations,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     """Tests that irreversible and reversible keys produce different HMACs."""
     data = b"same input"

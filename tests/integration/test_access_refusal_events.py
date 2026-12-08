@@ -2,7 +2,7 @@ from gfmodules.logging.testing import capture_records
 from starlette.testclient import TestClient
 
 from app.logging.events import Log
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 
 OPRF_BODY = {
     "encryptedPersonalId": "Zm9v",
@@ -14,8 +14,8 @@ OPRF_BODY = {
 def test_requests_refused_before_the_exchange_are_logged(
     client: TestClient,
     valid_headers: dict[str, str],
-    valid_organization_id: Oin,
-    valid_client_organization_id: Oin,
+    valid_organization_id: ExternalId,
+    valid_client_organization_id: ExternalId,
 ) -> None:
     rejected_acting_organization = "not-an-organization-identifier"
     refusals = [
@@ -32,7 +32,9 @@ def test_requests_refused_before_the_exchange_are_logged(
 
     assert statuses == [403, 403, 403]
     (invalid_headers,) = captured.for_event(Log.MISSING_AUTHORIZATION_HEADER)
-    assert invalid_headers.message["error_reason"] == "x-gf-act-sub: value_error"
+    assert (
+        invalid_headers.message["error_reason"] == "x-gf-act-sub: invalid_external_id"
+    )
     assert rejected_acting_organization not in str(invalid_headers.message)
     denied = [
         (
@@ -44,8 +46,8 @@ def test_requests_refused_before_the_exchange_are_logged(
         for entry in captured.for_event(Log.AUTHORIZATION_DENIED)
     ]
     acting, represented = (
-        valid_client_organization_id.value,
-        valid_organization_id.value,
+        str(valid_client_organization_id),
+        str(valid_organization_id),
     )
     assert denied == [
         (acting, represented, None, "audience_not_accepted"),

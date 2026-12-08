@@ -7,7 +7,7 @@ from app.exceptions.access import (
     OrganizationNotRegisteredError,
     RecipientNotFoundError,
 )
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 from app.services.authorization_service import AuthorizationService
 
 
@@ -22,7 +22,7 @@ def test_validate_allowed_to_request_should_succeed(
 
 def test_validate_allowed_to_request_should_raise_when_org_not_registered(
     authorization_service: AuthorizationService,
-    valid_organization_id_2: Oin,
+    valid_organization_id_2: ExternalId,
 ) -> None:
     with pytest.raises(OrganizationNotRegisteredError):
         authorization_service.validate_allowed_to_request(
@@ -56,7 +56,7 @@ def test_validate_allowed_to_receive_should_succeed(
 
 def test_validate_allowed_to_receive_should_raise_when_org_not_found(
     authorization_service: AuthorizationService,
-    valid_organization_id_2: Oin,
+    valid_organization_id_2: ExternalId,
 ) -> None:
     with pytest.raises(RecipientNotFoundError):
         authorization_service.validate_allowed_to_receive(

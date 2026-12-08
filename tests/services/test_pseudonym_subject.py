@@ -1,13 +1,13 @@
 import pytest
 
-from app.models.oin import RECIPIENT_ORGANIZATION_PREFIX, Oin
+from app.models.external_id import ExternalId
 from app.models.personal_id import PersonalId
 from app.services.pseudonym_subject import pseudonym_subject, recipient_organization
 
 
 def test_pseudonym_subject_should_return_correct_bytes(
     mock_personal_id: PersonalId,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     recipient_scope = "test_scope"
 
@@ -19,7 +19,7 @@ def test_pseudonym_subject_should_return_correct_bytes(
 
 def test_pseudonym_subject_should_raise_value_error_when_scope_contains_delimiter(
     mock_personal_id: PersonalId,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     recipient_scope = "test|scope"
 
@@ -28,9 +28,14 @@ def test_pseudonym_subject_should_raise_value_error_when_scope_contains_delimite
 
 
 def test_recipient_organization_should_return_prefixed_string(
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     result = recipient_organization(valid_organization_id)
 
-    expected = RECIPIENT_ORGANIZATION_PREFIX + valid_organization_id.value
+    expected = f"oin:{valid_organization_id.identifier}"
     assert result == expected
+
+
+def test_recipient_organization_should_carry_the_type_of_other_identifiers() -> None:
+    assert recipient_organization(ExternalId("ura:123")) == "ura:00000123"
+    assert recipient_organization(ExternalId("kvk:12345678")) == "kvk:12345678"

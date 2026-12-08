@@ -26,7 +26,7 @@ from app import container
 from app.db.db import Database
 from app.db.models import OrganizationEntity, OrganizationPublicKeyEntity
 from app.db.session import DbSession
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 from app.services.hsm.client import HsmClient
 from app.services.hsm_key_version_service import HsmKeyVersionService
 from app.services.oprf.evaluators import HsmOprfEvaluator
@@ -69,12 +69,14 @@ def _decrypt_jwe(jwe_str: str, private_key_pem: str) -> dict[str, Any]:
     return dict(json.loads(token.payload.decode("utf-8")))
 
 
-def _eval(client: TestClient, recipient_id: Oin, valid_headers: dict[str, str]) -> Any:
+def _eval(
+    client: TestClient, recipient_id: ExternalId, valid_headers: dict[str, str]
+) -> Any:
     return client.post(
         "/oprf/eval",
         json={
             "encryptedPersonalId": blinded_input(),
-            "recipientOrganization": "oin:" + recipient_id.value,
+            "recipientOrganization": str(recipient_id),
             "recipientScope": SCOPE,
         },
         headers=valid_headers,
@@ -119,7 +121,7 @@ def test_new_key_version_is_added_to_jwe(
         eval_resp = _eval(client, persisted_organization_2.external_id, valid_headers)
         assert eval_resp.status_code == 200
         body = _decrypt_jwe(eval_resp.json()["jwe"], private_key)
-        assert body["aud"] == "oin:" + persisted_organization_2.external_id.value
+        assert body["aud"] == str(persisted_organization_2.external_id)
         assert body["scope"] == SCOPE
         assert body["subject"] == "pseudonym:eval:" + _eval_v("1")
         assert body["extraVersions"] == {}
@@ -129,7 +131,7 @@ def test_new_key_version_is_added_to_jwe(
             "/administration/key-versions",
             headers={
                 **valid_headers,
-                "x-gf-sub": persisted_organization_2.external_id.value,
+                "x-gf-sub": persisted_organization_2.external_id.identifier,
             },
         )
         assert resp.status_code == 201

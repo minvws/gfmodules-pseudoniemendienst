@@ -1,32 +1,32 @@
 import pytest
 from pydantic import ValidationError
 
-from app.models.oin import Oin, RecipientOrganizationOin
+from app.models.external_id import ExternalId, RecipientOrganization
 from app.models.requests.oprf import BlindRequest
 
 
 def test_blind_request_should_validate_with_valid_base64(
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     # Valid base64url encoded string - will be normalized with padding
     request = BlindRequest(
         encryptedPersonalId="SGVsbG8gV29ybGQ",  # "Hello World" in base64
-        recipientOrganization=RecipientOrganizationOin(valid_organization_id),
+        recipientOrganization=RecipientOrganization(valid_organization_id),
         recipientScope="test",
     )
     # The validator adds padding
     assert request.encryptedPersonalId == "SGVsbG8gV29ybGQ="
-    assert request.recipientOrganization.value == valid_organization_id.value
+    assert request.recipientOrganization == valid_organization_id
     assert request.recipientScope == "test"
 
 
 def test_blind_request_should_validate_with_base64_without_padding(
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     # Base64 without padding - should be normalized
     request = BlindRequest(
         encryptedPersonalId="SGVsbG8gV29ybG",  # Missing padding
-        recipientOrganization=RecipientOrganizationOin(valid_organization_id),
+        recipientOrganization=RecipientOrganization(valid_organization_id),
         recipientScope="test",
     )
     # Should be normalized with padding
@@ -34,9 +34,9 @@ def test_blind_request_should_validate_with_base64_without_padding(
 
 
 def test_blind_request_should_raise_when_invalid_base64(
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
-    recipient_org = RecipientOrganizationOin(valid_organization_id)
+    recipient_org = RecipientOrganization(valid_organization_id)
     # Use a string with a character not in base64url alphabet
     with pytest.raises(ValidationError, match="must be base64url"):
         BlindRequest(
@@ -47,9 +47,9 @@ def test_blind_request_should_raise_when_invalid_base64(
 
 
 def test_blind_request_should_raise_when_encrypted_personal_id_too_short(
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
-    recipient_org = RecipientOrganizationOin(valid_organization_id)
+    recipient_org = RecipientOrganization(valid_organization_id)
     with pytest.raises(ValidationError, match="at least 2 characters"):
         BlindRequest(
             encryptedPersonalId="a",  # Only 1 character
@@ -59,9 +59,9 @@ def test_blind_request_should_raise_when_encrypted_personal_id_too_short(
 
 
 def test_blind_request_should_raise_when_recipient_scope_too_short(
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
-    recipient_org = RecipientOrganizationOin(valid_organization_id)
+    recipient_org = RecipientOrganization(valid_organization_id)
     with pytest.raises(ValidationError, match="at least 2 characters"):
         BlindRequest(
             encryptedPersonalId="SGVsbG8=",
