@@ -1,5 +1,8 @@
 import pytest
 from fastapi import Request
+from gfprsshared.models.auth.data import AuthorizationScope
+from gfprsshared.models.auth.headers import AuthHeaders
+from gfprsshared.models.oin import Oin
 from pydantic import ValidationError
 from starlette.datastructures import Headers
 

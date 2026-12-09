@@ -1,5 +1,12 @@
 import logging
 
+from gfprsshared.enums.personal_id_type import PersonalIdType
+from gfprsshared.exceptions.access import (
+    NotAllowedToRequestError,
+    RecipientNotFoundError,
+)
+from gfprsshared.models.oin import Oin
+
 from app.db.db import Database
 from app.db.repositories.organization_repository import OrganizationRepository
 from app.enums.personal_id_type import PersonalIdType

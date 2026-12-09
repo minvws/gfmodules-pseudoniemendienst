@@ -13,18 +13,22 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from fastapi import FastAPI
 from gfmodules.logging import LoggingStreams
 from gfmodules.logging.testing import capture_records
+from gfprsshared.enums.personal_id_type import PersonalIdType
+from gfprsshared.exceptions.access import (
+    NotAllowedToRequestError,
+    RecipientNotFoundError,
+)
+from gfprsshared.exceptions.pseudonym import (
+    HsmUnreachableError,
+    InvalidBlindedInputError,
+)
+from gfprsshared.exceptions.registration import DomainNotRegisteredError
+from gfprsshared.models.oin import Oin
 from jwcrypto import jwe, jwk
 from starlette.testclient import TestClient
 
 from app import container
 from app.db.models import OrganizationEntity
-from app.enums.personal_id_type import PersonalIdType
-from app.exceptions.access import NotAllowedToRequestError, RecipientNotFoundError
-from app.exceptions.pseudonym import (
-    HsmUnreachableError,
-    InvalidBlindedInputError,
-)
-from app.exceptions.registration import DomainNotRegisteredError
 from app.logging.events import Log
 from app.models.external_id import ExternalId
 from app.services.authorization_service import AuthorizationService

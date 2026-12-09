@@ -1,18 +1,18 @@
 from collections.abc import Callable
 from unittest.mock import MagicMock, patch
 
-from starlette.testclient import TestClient
-
-from app.db.models.organization import OrganizationEntity
-from app.db.session import DbSession
-from app.exceptions.access import RecipientNotFoundError
-from app.exceptions.pseudonym import (
+from gfprsshared.exceptions.access import RecipientNotFoundError
+from gfprsshared.exceptions.pseudonym import (
     HsmOperationFailedError,
     HsmTimeoutError,
     HsmUnreachableError,
     InvalidBlindedInputError,
 )
-from app.models.auth.data import AuthorizationScope
+from gfprsshared.models.auth.data import AuthorizationScope
+from starlette.testclient import TestClient
+
+from app.db.models.organization import OrganizationEntity
+from app.db.session import DbSession
 from app.services.organization_public_key_service import OrganizationPublicKeyService
 from tests.conftest import blinded_input, setup_org_and_key
 

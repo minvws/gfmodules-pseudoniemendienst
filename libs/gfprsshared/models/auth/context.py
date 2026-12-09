@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
-from app.models.auth.data import AuthorizationScope
-from app.models.external_id import ExternalId
+from gfprsshared.models.auth.data import AuthorizationScope
+from gfprsshared.models.oin import Oin
 
 
 @dataclass(frozen=True)

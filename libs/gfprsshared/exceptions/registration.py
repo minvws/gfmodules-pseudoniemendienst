@@ -1,4 +1,4 @@
-from app.exceptions.base import AppError
+from gfprsshared.exceptions.base import AppError
 
 
 class RegistrationError(AppError):

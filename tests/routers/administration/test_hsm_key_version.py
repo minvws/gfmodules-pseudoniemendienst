@@ -2,6 +2,9 @@ from datetime import timedelta
 from uuid import uuid4
 
 import pytest
+from gfprsshared.models.auth.data import AuthorizationScope
+from gfprsshared.models.oin import Oin
+from gfprsshared.utils.datetime import now_utc
 from starlette.testclient import TestClient
 
 from app.db.models.organization import OrganizationEntity

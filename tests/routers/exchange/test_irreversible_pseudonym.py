@@ -1,10 +1,7 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
-from starlette.testclient import TestClient
-
-from app.db.models.organization import OrganizationEntity
-from app.exceptions.pseudonym import (
+from gfprsshared.exceptions.pseudonym import (
     CryptoFailureError,
     HsmUnreachableError,
     PseudonymVersionDestroyedError,

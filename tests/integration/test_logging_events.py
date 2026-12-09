@@ -11,9 +11,11 @@ from gfmodules.logging.testing import (
     assert_event_overview_current,
     capture_records,
 )
+from gfprsshared.exceptions.pseudonym import PseudonymOperationError
+from gfprsshared.models.oin import RecipientOrganizationOin
+from gfprsshared.models.requests.oprf import BlindRequest
 from jwcrypto import jwk
 
-from app.exceptions.pseudonym import PseudonymOperationError
 from app.logging.events import Log
 from app.models.external_id import RecipientOrganization
 from app.models.requests.oprf import BlindRequest

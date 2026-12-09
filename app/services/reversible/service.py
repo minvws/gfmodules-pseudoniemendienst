@@ -14,7 +14,7 @@ import hmac
 import logging
 from dataclasses import dataclass
 
-from app.exceptions.pseudonym import (
+from gfprsshared.exceptions.pseudonym import (
     CryptoFailureError,
     HsmUnreachableError,
     InvalidPseudonymError,
@@ -31,6 +31,9 @@ from app.services.pseudonym_subject import (
     pseudonym_subject,
     recipient_organization,
 )
+
+from app.services.hsm.client import HSM_UNREACHABLE_ERRORS
+from app.services.hsm_key_version_service import HsmKeyVersionService
 from app.services.reversible.keys import ReversibleKeyOperations
 
 logger = logging.getLogger(__name__)

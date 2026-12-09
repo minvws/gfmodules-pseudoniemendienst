@@ -8,6 +8,10 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 
 import pytest
+from gfprsshared.enums.personal_id_type import PersonalIdType
+from gfprsshared.models.auth.data import AuthorizationScope
+from gfprsshared.models.oin import Oin
+from gfprsshared.models.personal_id import PersonalId
 from starlette.testclient import TestClient
 
 from app.db.models.hsm_key_versions import HsmKeyVersionEntity
@@ -287,7 +291,7 @@ def test_exchange_reversible_pseudonym_requires_the_pseudonym_scope(
     mock_personal_id: PersonalId,
 ) -> None:
     """Tests that /exchange/reversible-pseudonym requires the prs:pseudonym scope."""
-    from app.models.auth.data import AuthorizationScope
+    from gfprsshared.models.auth.data import AuthorizationScope
 
     reversible_pseudonym_body = {
         "personalId": mock_personal_id.as_dict(),

@@ -15,6 +15,11 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import FastAPI
 from gfmodules.logging import ConfigLogging
 from gfmodules.logging.testing import reset_for_tests
+from gfprsshared.enums.personal_id_type import PersonalIdType
+from gfprsshared.models.auth.data import AuthorizationScope
+from gfprsshared.models.auth.headers import AuthHeaders
+from gfprsshared.models.oin import Oin
+from gfprsshared.models.personal_id import PersonalId
 from jwcrypto import jwe, jws
 from jwcrypto.jwk import JWK
 from jwcrypto.jwt import JWT
@@ -44,7 +49,6 @@ from app.db.repositories.organization_public_key_repository import (
 )
 from app.db.repositories.organization_repository import OrganizationRepository
 from app.db.session import DbSession
-from app.enums.personal_id_type import PersonalIdType
 from app.logging.events import Log
 from app.models.auth.data import AuthorizationScope
 from app.models.auth.headers import AuthHeaders

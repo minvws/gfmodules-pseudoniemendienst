@@ -10,6 +10,10 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
+from gfprsshared.enums.personal_id_type import PersonalIdType
+from gfprsshared.models.auth.data import AuthorizationScope
+from gfprsshared.models.oin import Oin
+from gfprsshared.models.personal_id import PersonalId
 from sqlalchemy import select
 from starlette.testclient import TestClient
 

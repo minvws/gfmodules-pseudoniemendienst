@@ -4,15 +4,15 @@ from typing import Annotated
 import gfmodules.logging as gflog
 from fastapi import Depends, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer, SecurityScopes
+from gfprsshared.exceptions.access import UnauthorizedRequestError
+from gfprsshared.models.auth.context import AuthContext, AuthenticationClaims
+from gfprsshared.models.auth.data import AuthorizationScope
+from gfprsshared.models.auth.headers import AuthHeaders
 from pydantic import ValidationError
 from starlette.requests import Request
 
 from app import container
-from app.exceptions.access import UnauthorizedRequestError
 from app.logging.events import Log
-from app.models.auth.context import AuthContext, AuthenticationClaims
-from app.models.auth.data import AuthorizationScope
-from app.models.auth.headers import AuthHeaders
 from app.services.auth.header import AuthHeaderService
 
 logger = logging.getLogger(__name__)

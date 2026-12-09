@@ -1,6 +1,7 @@
 import logging
 
 import gfmodules.logging as gflog
+from gfprsshared.protocols.key_destroyer import KeyDestroyer
 
 from app.db.models.hsm_key_versions import HsmKeyVersionEntity
 from app.logging.events import (
@@ -10,7 +11,6 @@ from app.logging.events import (
     Log,
 )
 from app.services.hsm_key_version_service import HsmKeyVersionService
-from app.services.key_destroyer import KeyDestroyer
 
 logger = logging.getLogger(__name__)
 

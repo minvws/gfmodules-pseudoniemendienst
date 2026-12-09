@@ -1,8 +1,7 @@
 from datetime import datetime
 
+from gfprsshared.utils.datetime import now_utc
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-
-from app.utils.datetime import now_utc
 
 
 class HsmKeyVersionRequest(BaseModel):

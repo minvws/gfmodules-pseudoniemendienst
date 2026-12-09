@@ -8,6 +8,7 @@ from app.models.requests.exchange import (
     PseudonymExchangeRequest,
     ReversiblePseudonymInputRequest,
 )
+from pydantic import ValidationError
 
 
 def test_pseudonym_exchange_request_should_validate(
