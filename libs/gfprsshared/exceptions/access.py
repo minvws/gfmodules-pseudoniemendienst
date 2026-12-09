@@ -1,5 +1,5 @@
-from app.enums.personal_id_type import PersonalIdType
-from app.exceptions.base import AppError
+from gfprsshared.enums.personal_id_type import PersonalIdType
+from gfprsshared.exceptions.base import AppError
 
 
 class AccessError(AppError):

@@ -4,8 +4,8 @@ The subject both the reversible and the irreversible pseudonym are computed over
     subject = "<personal_id>|oin:<recipient oin>|<recipient scope>"
 """
 
-from app.models.oin import RECIPIENT_ORGANIZATION_PREFIX, Oin
-from app.models.personal_id import PersonalId
+from gfprsshared.models.oin import RECIPIENT_ORGANIZATION_PREFIX, Oin
+from gfprsshared.models.personal_id import PersonalId
 
 DELIMITER = "|"
 

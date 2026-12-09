@@ -3,25 +3,25 @@ from datetime import UTC, datetime
 from unittest.mock import MagicMock
 
 import pytest
-from requests.exceptions import ConnectionError
-
-from app.db.models.hsm_key_versions import HsmKeyVersionEntity
-from app.db.models.organization import OrganizationEntity
-from app.db.session import DbSession
-from app.enums.pseudonym_error_type import PseudonymErrorType
-from app.exceptions.pseudonym import (
+from gfprsshared.enums.pseudonym_error_type import PseudonymErrorType
+from gfprsshared.exceptions.pseudonym import (
     HsmUnreachableError,
     InvalidPseudonymError,
     PseudonymOperationError,
     PseudonymVersionDestroyedError,
 )
-from app.models.oin import Oin, RecipientOrganizationOin
-from app.models.personal_id import PersonalId
+from gfprsshared.models.oin import Oin, RecipientOrganizationOin
+from gfprsshared.models.personal_id import PersonalId
+from gfprsshared.utils.datetime import now_utc
+from requests.exceptions import ConnectionError
+
+from app.db.models.hsm_key_versions import HsmKeyVersionEntity
+from app.db.models.organization import OrganizationEntity
+from app.db.session import DbSession
 from app.services.reversible.service import (
     ReversiblePseudonym,
     ReversiblePseudonymService,
 )
-from app.utils.datetime import now_utc
 
 
 @pytest.fixture
@@ -318,7 +318,7 @@ def test_reverse_should_raise_when_version_does_not_exists_or_destroyed_local(
     db_session: DbSession,
 ) -> None:
     """Tests that reversing a pseudonym with an inactive version fails without decrypting."""
-    from app.utils.datetime import now_utc
+    from gfprsshared.utils.datetime import now_utc
 
     # Generate a pseudonym with version 1 (active)
     pseudonym = local_reversible_pseudonym_service.generate(

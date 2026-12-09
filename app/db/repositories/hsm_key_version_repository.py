@@ -2,13 +2,13 @@ import logging
 import uuid
 from datetime import datetime
 
+from gfprsshared.utils.datetime import now_utc
 from sqlalchemy import and_, or_, select, update
 from sqlalchemy.orm import joinedload
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.db.models.hsm_key_versions import HsmKeyVersionEntity
 from app.db.repositories.repository_base import RepositoryBase
-from app.utils.datetime import now_utc
 
 logger = logging.getLogger(__name__)
 

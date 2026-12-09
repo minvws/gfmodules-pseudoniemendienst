@@ -1,7 +1,7 @@
 import pytest
+from gfprsshared.exceptions.access import InvalidAudienceError
+from gfprsshared.models.auth.headers import AuthHeaders
 
-from app.exceptions.access import InvalidAudienceError
-from app.models.auth.headers import AuthHeaders
 from app.services.auth.header import AuthHeaderService
 
 

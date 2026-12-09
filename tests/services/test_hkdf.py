@@ -1,4 +1,4 @@
-from app.services.hkdf import hkdf_derive
+from gfprsshared.crypto.hkdf import hkdf_derive
 
 
 def test_hkdf_derive_matches_rfc_5869_test_case_3() -> None:

@@ -5,19 +5,21 @@ from datetime import timedelta
 from unittest.mock import MagicMock
 
 import pytest
+from gfprsshared.enums.pseudonym_error_type import PseudonymErrorType
+from gfprsshared.exceptions.pseudonym import (
+    CryptoFailureError,
+    HsmUnreachableError,
+    NoActiveKeyVersionError,
+)
+from gfprsshared.models.oin import Oin, RecipientOrganizationOin
+from gfprsshared.models.personal_id import PersonalId
+from gfprsshared.models.pseudonym_subject import pseudonym_subject
+from gfprsshared.utils.datetime import now_utc
 from requests.exceptions import ConnectionError
 
 from app.db.models.hsm_key_versions import HsmKeyVersionEntity
 from app.db.models.organization import OrganizationEntity
 from app.db.session import DbSession
-from app.enums.pseudonym_error_type import PseudonymErrorType
-from app.exceptions.pseudonym import (
-    CryptoFailureError,
-    HsmUnreachableError,
-    NoActiveKeyVersionError,
-)
-from app.models.oin import Oin, RecipientOrganizationOin
-from app.models.personal_id import PersonalId
 from app.services.hsm_key_version_service import HsmKeyVersionService
 from app.services.irreversible.keys import LocalIrreversibleKeyOperations
 from app.services.irreversible.service import (
@@ -25,9 +27,7 @@ from app.services.irreversible.service import (
     IrreversiblePseudonymService,
     _encode,
 )
-from app.services.pseudonym_subject import pseudonym_subject
 from app.services.reversible.keys import LocalReversibleKeyOperations
-from app.utils.datetime import now_utc
 
 
 def test_generate_should_return_pseudonym_with_versions(

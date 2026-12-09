@@ -1,8 +1,8 @@
 from dataclasses import asdict, dataclass
 from typing import Self
 
-from app.models.auth.context import AuthContext
-from app.models.oin import Oin
+from gfprsshared.models.auth.context import AuthContext
+from gfprsshared.models.oin import Oin
 
 
 @dataclass(frozen=True)

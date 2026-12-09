@@ -30,7 +30,10 @@ def get_test_config() -> Config:
             enable_test_routes=True,
         ),
         database=ConfigDatabase(
-            dsn=SecretStr("postgresql+psycopg://postgres:postgres@localhost/testing"),
+            dsn=SecretStr(
+                # "postgresql+psycopg://postgres:postgres@localhost/testing"
+                "postgresql+psycopg://postgres:postgres@postgres:5432/postgres"
+            ),
             retry_backoff=[],
         ),
         uvicorn=ConfigUvicorn(

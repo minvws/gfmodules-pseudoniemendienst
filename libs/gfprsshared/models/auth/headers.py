@@ -1,13 +1,24 @@
 import logging
-from typing import Annotated, Any, Self
+from collections.abc import Mapping
+from typing import Annotated, Any, Protocol, Self
 
-from fastapi import Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.models.auth.data import AuthorizationScope
-from app.models.oin import Oin
+from gfprsshared.models.auth.data import AuthorizationScope
+from gfprsshared.models.oin import Oin
 
 logger = logging.getLogger(__name__)
+
+
+class HasHeaders(Protocol):
+    """Anything that exposes string HTTP headers, e.g. a Starlette/FastAPI request.
+
+    Structural (duck-typed) stand-in for the framework's request object so this
+    shared package does not depend on a web framework.
+    """
+
+    @property
+    def headers(self) -> Mapping[str, str]: ...
 
 
 class AuthHeaders(BaseModel):
@@ -40,7 +51,7 @@ class AuthHeaders(BaseModel):
         return granted
 
     @classmethod
-    def from_request(cls, req: Request) -> Self:
+    def from_request(cls, req: HasHeaders) -> Self:
         headers = req.headers
         data: dict[str, Any] = {}
         for name, field in cls.model_fields.items():

@@ -1,0 +1,16 @@
+[tool.poetry]
+name = "gfprsshared"
+version = "0.1.0"
+description = "Shared code for the GFModules Pseudoniemendienst applications"
+license = "EUPL-1.2"
+authors = ["Ministerie van Volksgezondheid, Welzijn en Sport"]
+packages = [{ include = "gfprsshared" }]
+
+[tool.poetry.dependencies]
+python = "^3.14"
+pydantic = "^2.12.5"
+cryptography = ">=50.0.0,<51.0.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

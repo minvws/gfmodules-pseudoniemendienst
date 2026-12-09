@@ -1,6 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.models.oin import RecipientOrganizationOin
+from gfprsshared.models.oin import RecipientOrganizationOin
 
 REVERSIBLE_PSEUDONYM_PREFIX = "pseudonym:reversible:"
 EXAMPLE_RECIPIENT_ORGANIZATION = "oin:00000099000000001000"

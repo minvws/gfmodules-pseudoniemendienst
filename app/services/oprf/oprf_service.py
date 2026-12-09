@@ -6,16 +6,16 @@ from dataclasses import dataclass
 import pyoprf
 import pysodium
 import requests
-from jwcrypto import jwk
-
-from app.exceptions.access import RecipientNotFoundError
-from app.exceptions.pseudonym import (
+from gfprsshared.exceptions.access import RecipientNotFoundError
+from gfprsshared.exceptions.pseudonym import (
     HsmOperationFailedError,
     HsmTimeoutError,
     HsmUnreachableError,
     InvalidBlindedInputError,
 )
-from app.models.requests.oprf import BlindRequest
+from gfprsshared.models.requests.oprf import BlindRequest
+from jwcrypto import jwk
+
 from app.services.hsm.client import HsmKeyNotFound
 from app.services.jwe_token import JweTokenService
 from app.services.oprf.evaluators import OprfEvaluator

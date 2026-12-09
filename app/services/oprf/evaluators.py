@@ -4,12 +4,12 @@ from typing import Protocol
 
 import gfmodules.logging as gflog
 import pyoprf
+from gfprsshared.models.oin import Oin
+from gfprsshared.protocols.key_destroyer import KeyDestroyer
 
 from app.logging.events import KEY_TYPE_OPRF_SECRET, Log
-from app.models.oin import Oin
 from app.services.hsm.client import HsmClient, HsmKeyNotFound
 from app.services.hsm_key_version_service import HsmKeyVersionService
-from app.services.key_destroyer import KeyDestroyer
 
 logger = logging.getLogger(__name__)
 

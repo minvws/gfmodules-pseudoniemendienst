@@ -1,9 +1,9 @@
 import pytest
+from gfprsshared.exceptions.access import OrganizationNotRegisteredError
+from gfprsshared.models.oin import Oin
 
 from app.db.models.organization import OrganizationEntity
 from app.db.repositories.organization_repository import OrganizationRepository
-from app.exceptions.access import OrganizationNotRegisteredError
-from app.models.oin import Oin
 
 
 def test_get_one_by_external_id_should_return_organization_when_exists(

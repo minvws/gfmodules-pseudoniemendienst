@@ -1,13 +1,13 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
+from gfprsshared.exceptions.pseudonym import CryptoFailureError, HsmUnreachableError
+from gfprsshared.models.auth.data import AuthorizationScope
+from gfprsshared.models.oin import Oin
+from gfprsshared.models.personal_id import PersonalId
 from starlette.testclient import TestClient
 
 from app.db.models.organization import OrganizationEntity
-from app.exceptions.pseudonym import CryptoFailureError, HsmUnreachableError
-from app.models.auth.data import AuthorizationScope
-from app.models.oin import Oin
-from app.models.personal_id import PersonalId
 from app.services.organization_public_key_service import OrganizationPublicKeyService
 from app.services.reversible.service import (
     ReversiblePseudonym,

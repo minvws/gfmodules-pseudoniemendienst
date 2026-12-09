@@ -2,9 +2,9 @@ import base64
 from unittest.mock import MagicMock, patch
 
 import pytest
+from gfprsshared.models.oin import Oin
 from requests import ConnectionError, HTTPError
 
-from app.models.oin import Oin
 from app.services.irreversible.keys import (
     HsmIrreversibleKeyOperations,
     IrreversibleKeyLabel,

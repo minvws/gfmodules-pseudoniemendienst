@@ -14,13 +14,13 @@ from unittest.mock import MagicMock, patch
 import pytest
 import requests
 from gfmodules.logging import LogEvent, LoggingStreams
+from gfprsshared.models.oin import Oin, RecipientOrganizationOin
 from jwcrypto.jwk import JWK
 from starlette.testclient import TestClient
 
 from app.db.db import Database
 from app.db.models import HsmKeyVersionEntity, OrganizationEntity
 from app.logging.events import Log
-from app.models.oin import Oin, RecipientOrganizationOin
 from app.services.hsm_key_cleanup_service import HsmKeyCleanupService
 from app.services.oprf.evaluators import HsmOprfEvaluator, OprfHsmKeyLabel
 from tests.conftest import (
