@@ -1,0 +1,64 @@
+[app]
+loglevel=debug
+
+[logging]
+# Syslog server as host:port (UDP), empty logs to stdout only
+syslog_path=
+# Streams sent to syslog: app, siem, public_inspect, debug
+syslog_streams=app,siem,public_inspect
+# Name of this application in every log record
+application_id=pseudoniemendienst-well-known
+# Streams printed to stdout: app, siem, debug
+console_streams=debug
+# Include tracebacks in logs
+include_traces=True
+# Log every request
+access_logs=True
+# Log an error when X-GF-Correlation-ID is missing
+correlation_id_expected=False
+# Take the client ip from X-Forwarded-For, only enable behind a trusted proxy
+trust_forwarded_for=False
+
+[uvicorn]
+swagger_enabled = True
+docs_url = /docs
+redoc_url = /redocs
+host = 0.0.0.0
+port = 6503
+
+use_ssl = False
+ssl_base_dir = secrets/ssl
+ssl_cert_file = server.cert
+ssl_key_file = server.key
+# The root path if behind a proxy
+root_path =
+
+[hsm]
+# Only needed when jwt_signing uses HSM key labels (hsm_key_labels)
+# url=https://localhost:8443
+# module=softhsm
+# slot=SoftHSMLabel
+# timeout=10
+# cert_file=secrets/prs-use.crt
+# key_file=secrets/prs-use.key
+# ca_cert_file=secrets/hsm-ca.crt
+
+[jwt_signing]
+# Signing keys are required; the service will not start without them.
+# The `iss` claim in signed pseudonym JWTs; receivers map it to the PRS JWKS URL
+# issuer=https://pseudoniemendienst.example.nl
+# Signing keys, RSA of at least 3072 bits. Every key in key_files and
+# hsm_key_labels is published at /.well-known/jwks.json (one entry per key, each
+# with its own kid); only the single key named by active_key_file OR
+# active_key_label signs. Set exactly one of the two.
+#
+# key_files: comma separated list of PEM files with RSA private keys, e.g. from
+# `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072`.
+# active_key_file: one path, exactly as written in key_files.
+# key_files=secrets/jwt-signing-1.pem, secrets/jwt-signing-2.pem
+# active_key_file=secrets/jwt-signing-2.pem
+#
+# hsm_key_labels: comma separated list of labels of RSA key pairs in the HSM.
+# active_key_label: one label from hsm_key_labels.
+# hsm_key_labels=prs-jwt-2026-10, prs-jwt-2027-01
+# active_key_label=prs-jwt-2027-01
