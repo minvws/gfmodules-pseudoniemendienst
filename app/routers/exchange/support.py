@@ -2,10 +2,8 @@ import logging
 
 import gfmodules.logging as gflog
 from gfmodules.logging import LogEvent
-
-from app.db.models.organization_public_key import OrganizationPublicKeyEntity
-from app.enums.personal_id_type import PersonalIdType
-from app.exceptions.access import (
+from gfprsshared.enums.personal_id_type import PersonalIdType
+from gfprsshared.exceptions.access import (
     AccessError,
     NotAllowedToRequestError,
     RecipientNotFoundError,
@@ -21,6 +19,10 @@ from app.models.requests.exchange import (
     ExchangeInputRequest,
     ReversiblePseudonymInputRequest,
 )
+
+from app.db.models.organization_public_key import OrganizationPublicKeyEntity
+from app.logging.events import Log
+from app.logging.exchange_audit import ExchangeAudit
 from app.services.authorization_service import AuthorizationService
 from app.services.organization_public_key_service import OrganizationPublicKeyService
 from app.services.reversible.service import ReversiblePseudonymService

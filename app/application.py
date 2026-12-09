@@ -14,12 +14,12 @@ from gfmodules.logging.middleware import (
     RequestContextMiddleware,
     restore_request_context,
 )
+from gfprsshared.models.auth.data import SCOPE_DESCRIPTIONS, AuthorizationScope
 
 from app import container
 from app.auth import get_auth_ctx, require_scopes
 from app.config import _ENVIRONMENT_CONFIG_PATH_NAME, _PATH, get_config
 from app.logging.events import Log
-from app.models.auth.data import SCOPE_DESCRIPTIONS, AuthorizationScope
 from app.routers.administration.hsm_key_version import router as hsm_key_version_router
 from app.routers.administration.key import router as key_router
 from app.routers.default import router as default_router

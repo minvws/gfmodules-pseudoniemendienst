@@ -1,10 +1,10 @@
 import logging
 
 import gfmodules.logging as gflog
+from gfprsshared.exceptions.access import InvalidAudienceError
+from gfprsshared.models.auth.headers import AuthHeaders
 
-from app.exceptions.access import InvalidAudienceError
 from app.logging.events import Log
-from app.models.auth.headers import AuthHeaders
 
 logger = logging.getLogger(__name__)
 

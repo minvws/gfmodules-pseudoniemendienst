@@ -4,13 +4,13 @@ from typing import Annotated, Any
 import gfmodules.logging as gflog
 from fastapi import APIRouter, Body, Depends, HTTPException, Security
 from fastapi.encoders import jsonable_encoder
+from gfprsshared.models.auth.context import AuthContext
+from gfprsshared.models.auth.data import AuthorizationScope
 from starlette.responses import JSONResponse
 
 from app import container
 from app.auth import require_scopes
 from app.logging.events import Log
-from app.models.auth.context import AuthContext
-from app.models.auth.data import AuthorizationScope
 from app.services.saml.client import SamlServiceClient, SamlServiceError
 
 logger = logging.getLogger(__name__)

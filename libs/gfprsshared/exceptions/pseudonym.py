@@ -1,6 +1,6 @@
-from app.enums.pseudonym_error_type import PseudonymErrorType
-from app.exceptions.access import RecipientNotFoundError
-from app.exceptions.base import AppError
+from gfprsshared.enums.pseudonym_error_type import PseudonymErrorType
+from gfprsshared.exceptions.access import RecipientNotFoundError
+from gfprsshared.exceptions.base import AppError
 
 
 class PseudonymError(AppError):

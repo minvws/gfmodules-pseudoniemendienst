@@ -1,46 +1,70 @@
+import sys
+
+import gfprsshared.exceptions as shared_exceptions
 import pytest
 from fastapi import FastAPI
-from starlette.testclient import TestClient
-
-from app.enums.personal_id_type import PersonalIdType
-from app.enums.pseudonym_error_type import PseudonymErrorType
-from app.exceptions.access import (
+from gfprsshared.enums.personal_id_type import PersonalIdType
+from gfprsshared.enums.pseudonym_error_type import PseudonymErrorType
+from gfprsshared.exceptions.access import (
     AccessError,
     NotAllowedToRequestError,
     RecipientNotFoundError,
 )
-from app.exceptions.base import AppError
-from app.exceptions.pseudonym import (
+from gfprsshared.exceptions.base import AppError
+from gfprsshared.exceptions.pseudonym import (
     HsmUnreachableError,
     InvalidPseudonymError,
     NoActiveKeyVersionError,
     PseudonymError,
     PseudonymOperationError,
 )
-from app.exceptions.registration import InvalidJwsError, RegistrationError
+from gfprsshared.exceptions.registration import InvalidJwsError, RegistrationError
+from starlette.testclient import TestClient
+
 from app.routers.errors import (
     STATUS_CODES,
     install_app_error_handler,
     status_code_for,
 )
 
-_LAYERS = (AccessError, RegistrationError, PseudonymError)
+_LAYERS: tuple[type[AppError], ...] = (AccessError, RegistrationError, PseudonymError)
 _GROUPS = (*_LAYERS, PseudonymOperationError)
 
 
-def _app_errors(base: type[AppError] = AppError) -> list[type[AppError]]:
-    errors: list[type[AppError]] = []
-    for sub in base.__subclasses__():
-        if sub.__module__.startswith("app."):
-            errors += [sub, *_app_errors(sub)]
-    return errors
+def _descendants(*roots: type[AppError]) -> list[type[AppError]]:
+    """Every subclass below the given roots, recursively, regardless of module."""
+    found: list[type[AppError]] = []
+    for root in roots:
+        for sub in root.__subclasses__():
+            found += [sub, *_descendants(sub)]
+    return found
 
 
-def test_every_app_error_belongs_to_a_layer() -> None:
-    direct = [
-        cls for cls in AppError.__subclasses__() if cls.__module__.startswith("app.")
-    ]
-    assert set(direct) == set(_LAYERS)
+def _app_errors() -> list[type[AppError]]:
+    """All errors in the catalogue: the layers and everything below them."""
+    return [*_LAYERS, *_descendants(*_LAYERS)]
+
+
+def _is_shared_class(cls: type[AppError]) -> bool:
+    """Whether the class is defined inside the shared exceptions package.
+
+    Based on the imported package object (not a hard-coded module-name prefix),
+    so it survives a package rename.
+    """
+    module = sys.modules.get(cls.__module__)
+    if module is None:
+        return False
+    package = getattr(module, "__package__", None) or ""
+    return package == shared_exceptions.__name__ or package.startswith(
+        shared_exceptions.__name__ + "."
+    )
+
+
+def test_top_level_app_errors_are_the_layers() -> None:
+    # No top-level AppError subclass beyond the known layers may live in the
+    # shared exceptions package.
+    ours = {cls for cls in AppError.__subclasses__() if _is_shared_class(cls)}
+    assert ours == set(_LAYERS)
 
 
 def test_every_app_error_has_a_status_code() -> None:

@@ -1,6 +1,5 @@
 import pytest
-
-from app.models.personal_id import PersonalId, PersonalIdValidationError
+from gfprsshared.models.personal_id import PersonalId, PersonalIdValidationError
 
 
 def test_personal_id() -> None:

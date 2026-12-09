@@ -1,4 +1,6 @@
 import pytest
+from gfprsshared.models.oin import Oin, RecipientOrganizationOin
+from gfprsshared.models.requests.oprf import BlindRequest
 from pydantic import ValidationError
 
 from app.models.external_id import ExternalId, RecipientOrganization

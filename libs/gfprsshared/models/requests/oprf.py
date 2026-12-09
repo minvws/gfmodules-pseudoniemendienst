@@ -3,7 +3,7 @@ import binascii
 
 from pydantic import BaseModel, Field, field_validator
 
-from app.models.external_id import RecipientOrganization
+from gfprsshared.models.oin import RecipientOrganizationOin
 
 
 class BlindRequest(BaseModel):

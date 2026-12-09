@@ -77,6 +77,7 @@ RUN git init -q . && \
 # Install Python dependencies into a virtualenv
 WORKDIR ${PROJECT_DIR}
 COPY ./pyproject.toml ./poetry.lock ./
+COPY ./libs/ ./libs/
 
 ENV POETRY_CACHE_DIR=/tmp/poetry-cache \
     POETRY_VIRTUALENVS_CREATE=false
@@ -128,6 +129,7 @@ COPY --from=builder-runtime --chown=${APP_USER}:${APP_GROUP} ${VIRTUAL_ENV} ${VI
 
 # Copy only what the app needs at runtime (no tests, docs, CI artifacts, etc.)
 COPY --chown=${APP_USER}:${APP_GROUP} app/ /src/app/
+COPY --chown=${APP_USER}:${APP_GROUP} libs/ /src/libs/
 COPY --chown=${APP_USER}:${APP_GROUP} sql/ /src/sql/
 COPY --chown=${APP_USER}:${APP_GROUP} tools/ /src/tools/
 COPY --chown=${APP_USER}:${APP_GROUP} app.conf.example /src/

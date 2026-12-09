@@ -17,6 +17,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from fastapi import FastAPI
+from gfprsshared.models.oin import Oin
 from jwcrypto import jwe as jwelib
 from jwcrypto import jwk
 from jwcrypto.jwk import JWK

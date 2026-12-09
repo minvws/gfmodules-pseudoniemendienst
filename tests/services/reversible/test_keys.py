@@ -2,6 +2,7 @@ import base64
 from unittest.mock import MagicMock, patch
 
 import pytest
+from gfprsshared.models.oin import Oin
 from requests.exceptions import ConnectionError, HTTPError
 
 from app.models.external_id import ExternalId, RecipientOrganization
