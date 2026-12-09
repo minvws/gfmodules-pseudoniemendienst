@@ -8,3 +8,10 @@ sonar-project.properties
 LICENSES/
 app.test.conf
 version.json
+.venv
+**/.venv
+**/__pycache__
+**/*.pyc
+.ruff_cache
+.mypy_cache
+.pytest_cache
