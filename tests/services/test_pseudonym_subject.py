@@ -5,6 +5,16 @@ from app.models.personal_id import PersonalId
 from app.services.pseudonym_subject import pseudonym_subject, recipient_organization
 
 
+def test_pseudonym_subject_uses_canonical_identifier_type() -> None:
+    result = pseudonym_subject(
+        PersonalId.from_str("NL:BSN:950000012"),
+        Oin("00000099000000001000"),
+        "test_scope",
+    )
+
+    assert result == b"NL:BSN:950000012|oin:00000099000000001000|test_scope"
+
+
 def test_pseudonym_subject_should_return_correct_bytes(
     mock_personal_id: PersonalId,
     valid_organization_id: Oin,

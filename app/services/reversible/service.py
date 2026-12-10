@@ -155,8 +155,13 @@ class ReversiblePseudonymService:
             )
             raise InvalidPseudonymError()
 
+        # Legacy plaintext used lowercase types. Normalize only after verification.
+        personal_id_parts = parts[0].split(":")
+        if len(personal_id_parts) == 3:
+            personal_id_parts[1] = personal_id_parts[1].upper()
+
         return ReversedPseudonym(
-            personal_id=PersonalId.from_str(parts[0]),
+            personal_id=PersonalId.from_str(":".join(personal_id_parts)),
             recipient_organization=parts[1],
             recipient_scope=parts[2],
             version=version,

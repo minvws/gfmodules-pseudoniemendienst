@@ -95,7 +95,7 @@ Request:
 ```
 POST /exchange/reversible-pseudonym
 {
-  "personalId": "NL:bsn:950000012",
+  "personalId": "NL:BSN:950000012",
   "recipientOrganization": "oin:00000099000000001000",
   "recipientScope": "bar"
 }
@@ -181,7 +181,7 @@ POST /exchange/personal-id
 The response is a JWE for Org 3. Decoding it with `POST /test/jwe/decode` and Org 3's private key shows the personal ID in the `subject` claim:
 ```
 "decrypted": {
-  "subject": "NL:bsn:950000012",
+  "subject": "NL:BSN:950000012",
   "aud": "oin:00000097000000001000",
   "scope": "bar",
   "version": "1.1",

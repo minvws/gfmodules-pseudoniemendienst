@@ -666,7 +666,7 @@ def test_reversible_pseudonym_with_destroyed_key_version_is_gone(
 
 @pytest.mark.parametrize(
     "fields",
-    [{}, {"personalId": "NL:bsn:999990020", "reversiblePseudonym": "AQAB"}],
+    [{}, {"personalId": "NL:BSN:999990020", "reversiblePseudonym": "AQAB"}],
     ids=["neither", "both"],
 )
 def test_not_exactly_one_input_is_rejected_without_echoing_it(
@@ -694,7 +694,7 @@ def test_not_exactly_one_input_is_rejected_without_echoing_it(
     assert response.status_code == 422
 
     # Verify the input is NOT echoed in the response
-    assert "NL:bsn:999990020" not in response.text
+    assert "NL:BSN:999990020" not in response.text
     assert "AQAB" not in response.text
 
 
@@ -703,13 +703,17 @@ def test_not_exactly_one_input_is_rejected_without_echoing_it(
     [
         ("999990020", "formaat"),  # Missing landCode and type
         ("NL:passport:999990020", "formaat"),  # Wrong ID type
-        ("N:bsn:999990020", "formaat"),  # Wrong landCode
+        ("NL:bsn:999990020", "formaat"),
+        ("NL:Bsn:999990020", "formaat"),
+        ({"landCode": "NL", "type": "bsn", "value": "999990020"}, "formaat"),
+        ({"landCode": "NL", "type": "Bsn", "value": "999990020"}, "formaat"),
+        ("N:BSN:999990020", "formaat"),  # Wrong landCode
         ({"landCode": "NL", "value": "999990020"}, "formaat"),  # Missing type
-        ("NL:bsn:999990020a", "formaat"),  # Invalid characters
-        ("NL:bsn:99999002", "lengte"),  # Wrong length
-        ("NL:bsn:950000013", "elfproef"),  # Fails elfproef
+        ("NL:BSN:999990020a", "formaat"),  # Invalid characters
+        ("NL:BSN:99999002", "lengte"),  # Wrong length
+        ("NL:BSN:950000013", "elfproef"),  # Fails elfproef
         (
-            {"landCode": "NL", "type": "bsn", "value": "123456789"},
+            {"landCode": "NL", "type": "BSN", "value": "123456789"},
             "elfproef",
         ),  # Fails elfproef
         ("pseudonym:reversible:AQAB", "formaat"),  # Not a personal ID
@@ -717,6 +721,10 @@ def test_not_exactly_one_input_is_rejected_without_echoing_it(
     ids=[
         "missing_landcode_and_type",
         "wrong_id_type",
+        "lowercase_id_type",
+        "mixed_case_id_type",
+        "lowercase_id_type_dict",
+        "mixed_case_id_type_dict",
         "wrong_landcode",
         "missing_type",
         "invalid_chars",
@@ -787,7 +795,7 @@ def test_personal_id_value_never_appears_in_logs_on_success(
     )
 
     assert response.status_code == 201
-    # Extract the BSN value from the personal ID (e.g., "NL:bsn:950000012" → "950000012")
+    # Extract the BSN value from the personal ID (e.g., "NL:BSN:950000012" → "950000012")
     bsn_value = mock_personal_id.id_number()
     for record in records:
         assert bsn_value not in str(record.msg)

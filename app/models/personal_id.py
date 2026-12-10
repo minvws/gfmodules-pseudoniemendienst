@@ -1,6 +1,7 @@
 from typing import Literal
 
-ALLOWED_ID_TYPES = {"bsn"}
+from app.enums.identifier_type import IdentifierType
+
 BSN_LENGTH = 9
 
 ValidationErrorKind = Literal["formaat", "lengte", "elfproef"]
@@ -31,25 +32,34 @@ def _validate_bsn(number: str) -> None:
         raise PersonalIdValidationError("elfproef", "BSN fails the elfproef")
 
 
+def _parse_identifier_type(raw: str) -> IdentifierType:
+    try:
+        return IdentifierType(raw)
+    except ValueError:
+        allowed_types = ", ".join(sorted(member.value for member in IdentifierType))
+        raise PersonalIdValidationError(
+            "formaat", f"id_type must be one of: {allowed_types}"
+        ) from None
+
+
 class PersonalId:
-    def __init__(self, country_code: str, id_type: str, id_number: str) -> None:
+    def __init__(
+        self, country_code: str, id_type: IdentifierType, id_number: str
+    ) -> None:
         if not country_code or len(country_code) != 2 or not country_code.isalpha():
             raise PersonalIdValidationError(
                 "formaat", "country_code must be a 2-letter ISO country code"
             )
 
-        if id_type.lower() not in ALLOWED_ID_TYPES:
-            raise PersonalIdValidationError(
-                "formaat",
-                f"id_type must be one of: {', '.join(sorted(ALLOWED_ID_TYPES))}",
-            )
+        if not isinstance(id_type, IdentifierType):
+            raise TypeError("id_type must be an IdentifierType")
 
         id_number = id_number.strip()
-        if id_type.lower() == "bsn":
+        if id_type == IdentifierType.BSN:
             _validate_bsn(id_number)
 
         self.__country_code = country_code.upper()
-        self.__id_type = id_type.lower()
+        self.__id_type = id_type
         self.__id_number = id_number
 
     def __eq__(self, other: object) -> bool:
@@ -73,7 +83,7 @@ class PersonalId:
         """
         return {
             "landCode": self.__country_code,
-            "type": self.__id_type,
+            "type": self.__id_type.value,
             "value": self.__id_number,
         }
 
@@ -83,7 +93,7 @@ class PersonalId:
         """
         return self.__country_code
 
-    def id_type(self) -> str:
+    def id_type(self) -> IdentifierType:
         """
         Returns the ID type of the personal ID
         """
@@ -104,7 +114,7 @@ class PersonalId:
         if len(parts) != 3:
             raise PersonalIdValidationError("formaat", "Invalid personal ID format")
 
-        return PersonalId(parts[0], parts[1], parts[2])
+        return PersonalId(parts[0], _parse_identifier_type(parts[1]), parts[2])
 
     @classmethod
     def from_dict(cls, d: dict[str, str]) -> "PersonalId":
@@ -112,7 +122,9 @@ class PersonalId:
         Creates a PersonalId instance from a dictionary
         """
         try:
-            return PersonalId(d["landCode"], d["type"], d["value"])
+            return PersonalId(
+                d["landCode"], _parse_identifier_type(d["type"]), d["value"]
+            )
         except KeyError as e:
             raise PersonalIdValidationError(
                 "formaat", f"Missing key in personal ID dictionary: {e}"
