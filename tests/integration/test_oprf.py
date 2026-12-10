@@ -8,6 +8,7 @@ from unittest.mock import MagicMock
 
 import pyoprf
 import pytest
+import rfc8785
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from fastapi import FastAPI
@@ -95,8 +96,8 @@ def derive_blind_factor_and_input(
 ) -> tuple[bytes, bytes]:
     info = f"{recipient_organization}|{recipient_scope}|v1".encode()
     hkdf = HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=info)
-    personal_id = json.dumps(personal_identifier, separators=(",", ":"))
-    derived_personal_id = hkdf.derive(personal_id.encode("utf-8"))
+    personal_id = rfc8785.dumps(personal_identifier)
+    derived_personal_id = hkdf.derive(personal_id)
     blind_factor_raw, blinded_input_raw = pyoprf.blind(derived_personal_id)
     return bytes(blind_factor_raw), bytes(blinded_input_raw)
 
@@ -110,7 +111,7 @@ def oprf_context(
     recipient_scope = "nvi"
     personal_identifier = {
         "landCode": "NL",
-        "type": "bsn",
+        "type": "BSN",
         "value": "950000012",
     }
     private_key_pem = setup_org_and_key(
@@ -126,7 +127,11 @@ def oprf_context(
     )
 
 
+@pytest.mark.parametrize(
+    "reorder_keys", [False, True], ids=["same-key-order", "reordered-keys"]
+)
 def test_oprf_integration_roundtrip_is_stable_for_same_input(
+    reorder_keys: bool,
     client: TestClient,
     oprf_context: OprfIntegrationContext,
     valid_headers: dict[str, str],
@@ -163,7 +168,11 @@ def test_oprf_integration_roundtrip_is_stable_for_same_input(
     pseudonym_2 = run_oprf_eval_and_unblind(
         client=client,
         private_key_pem=oprf_context.private_key_pem,
-        personal_identifier=oprf_context.personal_identifier,
+        personal_identifier=(
+            dict(reversed(oprf_context.personal_identifier.items()))
+            if reorder_keys
+            else oprf_context.personal_identifier
+        ),
         recipient_organization=oprf_context.recipient_organization,
         recipient_scope=oprf_context.recipient_scope,
         headers=valid_headers,
