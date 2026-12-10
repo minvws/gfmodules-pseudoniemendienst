@@ -250,12 +250,14 @@ To use this system:
 
 4. Emulate a client wanting to send a pseudonym over to a receiver by calling `/test/oprf/client` with a JSON body like:
 
+   Cryptographic response values below are illustrative; use fresh values from your own run.
+
    ```shell
    POST /test/oprf/client
    {
      "personalId": {
        "landCode": "NL",
-       "type": "bsn",
+       "type": "BSN",
        "value": "950000012"
      }
    }
@@ -270,18 +272,21 @@ To use this system:
    This returns the `blinded_input` that must be sent to the receiver, and the `blind_factor` that must be sent to the
    receiver after the server has evaluated the blinded input.
 
+   This helper canonicalizes the JSON with RFC8785/JCS and blinds it directly, without HKDF.
    For the integration flow used by `/oprf/eval`, derive the OPRF input from personal identifier + recipient context:
 
    ```python
+   import rfc8785
+
    info = f"{recipient_organization}|{recipient_scope}|v1".encode("utf-8")
    hkdf = HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=info)
-   personal_id = json.dumps(personal_identifier, separators=(",", ":"))
-   derived_personal_id = hkdf.derive(personal_id.encode("utf-8"))
+   personal_id = rfc8785.dumps(personal_identifier)
+   derived_personal_id = hkdf.derive(personal_id)
    blind_factor, blinded_input = pyoprf.blind(derived_personal_id)
    ```
 
-   JSON should be canonicalized with RFC8785 for interoperable cryptographic input.
-   Current implementation uses compact JSON (`separators=(",", ":")`), which is deterministic but not full RFC8785 canonicalization.
+   Use `"type": "BSN"` in `personal_identifier`: JSON canonicalization does not normalize string values,
+   so `"BSN"` and `"bsn"` produce different HKDF inputs. The PRS only receives the blinded value and cannot correct this.
 
 5. Now we can call the "real" OPRF function `/oprf/eval` with the blinded input, the recipient organization and scope:
 
