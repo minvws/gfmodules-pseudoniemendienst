@@ -447,13 +447,25 @@ def test_reversible_pseudonym_of_the_caller_is_accepted_as_input(
     "personal_id,kind",
     [
         ("NL:passport:950000012", "formaat"),  # Wrong ID type
-        ("NL:bsn:95000001", "lengte"),  # Wrong length
-        ("NL:bsn:950000013", "elfproef"),  # Fails elfproef
+        ("NL:bsn:950000012", "formaat"),
+        ("NL:Bsn:950000012", "formaat"),
+        ({"landCode": "NL", "type": "bsn", "value": "950000012"}, "formaat"),
+        ({"landCode": "NL", "type": "Bsn", "value": "950000012"}, "formaat"),
+        ("NL:BSN:95000001", "lengte"),  # Wrong length
+        ("NL:BSN:950000013", "elfproef"),  # Fails elfproef
     ],
-    ids=["wrong_format", "wrong_length", "elfproef_failure"],
+    ids=[
+        "wrong_format",
+        "lowercase_id_type",
+        "mixed_case_id_type",
+        "lowercase_id_type_dict",
+        "mixed_case_id_type_dict",
+        "wrong_length",
+        "elfproef_failure",
+    ],
 )
 def test_malformed_personal_id_is_rejected_and_audited_without_the_value(
-    personal_id: str,
+    personal_id: str | dict[str, str],
     kind: str,
     client: TestClient,
     irreversible_pseudonym_recipient_org: tuple[OrganizationEntity, str],
@@ -486,8 +498,13 @@ def test_malformed_personal_id_is_rejected_and_audited_without_the_value(
     assert failed_events[0].validation_error == kind  # type: ignore
 
     # Verify the personal ID value is NOT in any log record
+    personal_id_value = (
+        personal_id["value"]
+        if isinstance(personal_id, dict)
+        else personal_id.split(":")[-1]
+    )
     for record in records:
-        assert personal_id.split(":")[-1] not in str(record.msg)
+        assert personal_id_value not in str(record.msg)
 
 
 def test_reversible_pseudonym_of_another_organization_is_refused(
@@ -501,7 +518,7 @@ def test_reversible_pseudonym_of_another_organization_is_refused(
     # Generate a reversible pseudonym for the RECIPIENT org (not the sender)
     recipient_oin = irreversible_pseudonym_recipient_org[0].external_id
     reversible_pseudonym = local_reversible_pseudonym_service.generate(
-        PersonalId.from_str("NL:bsn:999990020"),
+        PersonalId.from_str("NL:BSN:999990020"),
         recipient_oin,
         TEST_SCOPE,
     )
@@ -532,7 +549,7 @@ def test_reversible_pseudonym_of_another_organization_is_refused(
 
 @pytest.mark.parametrize(
     "fields",
-    [{}, {"personalId": "NL:bsn:999990020", "reversiblePseudonym": "AQAB"}],
+    [{}, {"personalId": "NL:BSN:999990020", "reversiblePseudonym": "AQAB"}],
     ids=["neither", "both"],
 )
 def test_not_exactly_one_input_is_rejected_without_echoing_it(
@@ -560,7 +577,7 @@ def test_not_exactly_one_input_is_rejected_without_echoing_it(
     assert response.status_code == 422
 
     # Verify the input is NOT echoed in the response
-    assert "NL:bsn:999990020" not in response.text
+    assert "NL:BSN:999990020" not in response.text
     assert "AQAB" not in response.text
 
 

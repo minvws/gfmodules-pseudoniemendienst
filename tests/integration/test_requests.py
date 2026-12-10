@@ -68,7 +68,7 @@ def test_blind_request_invalid_prefixed_recipient_organization_throws_oin_valida
 
 def test_reversible_pseudonym_request_recipient_organization_is_parsed_to_oin() -> None:
     request = PersonalIdInputRequest(
-        personalId={"landCode": "NL", "type": "bsn", "value": "950000012"},
+        personalId={"landCode": "NL", "type": "BSN", "value": "950000012"},
         recipientOrganization=RecipientOrganizationOin("oin:00000099000000003000"),
         recipientScope="scope",
     )
@@ -99,7 +99,7 @@ def test_reversible_pseudonym_request_invalid_recipient_organization_throws_vali
 ):
     with pytest.raises(ValidationError) as e:
         PersonalIdInputRequest(
-            personalId={"landCode": "NL", "type": "bsn", "value": "950000012"},
+            personalId={"landCode": "NL", "type": "BSN", "value": "950000012"},
             recipientOrganization="bad-oin",  # type: ignore[arg-type]
             recipientScope="scope",
         )
@@ -110,7 +110,7 @@ def test_reversible_pseudonym_request_invalid_recipient_organization_throws_vali
 def test_reversible_pseudonym_request_rejects_invalid_scope(scope: str) -> None:
     with pytest.raises(ValidationError):
         PersonalIdInputRequest(
-            personalId="NL:bsn:950000012",
+            personalId="NL:BSN:950000012",
             recipientOrganization=RecipientOrganizationOin("oin:00000099000000003000"),
             recipientScope=scope,
         )
@@ -138,15 +138,15 @@ def test_irreversible_request_accepts_a_reversible_pseudonym(value: str) -> None
 
 
 def test_irreversible_request_accepts_a_personal_id() -> None:
-    request = _irreversible_request({"personalId": "NL:bsn:950000012"})
+    request = _irreversible_request({"personalId": "NL:BSN:950000012"})
 
     assert isinstance(request, PersonalIdInputRequest)
-    assert request.personalId == "NL:bsn:950000012"
+    assert request.personalId == "NL:BSN:950000012"
 
 
 @pytest.mark.parametrize(
     "fields",
-    [{"personalId": "NL:bsn:950000012", "reversiblePseudonym": "AQAB"}, {}],
+    [{"personalId": "NL:BSN:950000012", "reversiblePseudonym": "AQAB"}, {}],
     ids=["both", "neither"],
 )
 def test_irreversible_request_takes_exactly_one_input(fields: dict[str, str]) -> None:
