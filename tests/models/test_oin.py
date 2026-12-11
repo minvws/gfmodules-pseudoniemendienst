@@ -1,6 +1,5 @@
 import pytest
-
-from app.models.oin import Oin, RecipientOrganizationOin
+from gfprsshared.models.oin import Oin, RecipientOrganizationOin
 
 
 # Test cases using fixtures

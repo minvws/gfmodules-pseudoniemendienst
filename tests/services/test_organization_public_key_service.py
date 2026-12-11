@@ -1,18 +1,21 @@
 import uuid
 
 import pytest
-
-from app.db.models import OrganizationEntity
-from app.db.models.organization_public_key import OrganizationPublicKeyEntity
-from app.db.session import DbSession
-from app.exceptions.access import OrganizationNotRegisteredError, RecipientNotFoundError
-from app.exceptions.registration import (
+from gfprsshared.exceptions.access import (
+    OrganizationNotRegisteredError,
+    RecipientNotFoundError,
+)
+from gfprsshared.exceptions.registration import (
     DomainAlreadyRegisteredError,
     DomainNotRegisteredError,
     InvalidJwsError,
     PublicKeyNotFoundError,
 )
-from app.models.oin import Oin
+from gfprsshared.models.oin import Oin
+
+from app.db.models import OrganizationEntity
+from app.db.models.organization_public_key import OrganizationPublicKeyEntity
+from app.db.session import DbSession
 from app.services.organization_public_key_service import OrganizationPublicKeyService
 from tests.conftest import create_signed_jws, generate_rsa_keypair, setup_org_and_key
 

@@ -4,20 +4,20 @@ from datetime import UTC, datetime
 from typing import Any
 
 import gfmodules.logging as gflog
+from gfprsshared.exceptions.access import RecipientNotFoundError
+from gfprsshared.exceptions.registration import (
+    KeyVersionNotFoundError,
+    KeyVersionRemovedError,
+    NoKeyVersionError,
+)
+from gfprsshared.models.oin import Oin
+from gfprsshared.utils.datetime import now_utc
 
 from app.db.db import Database
 from app.db.models.hsm_key_versions import HsmKeyVersionEntity
 from app.db.repositories.hsm_key_version_repository import HsmKeyVersionRepository
 from app.db.repositories.organization_repository import OrganizationRepository
-from app.exceptions.access import RecipientNotFoundError
-from app.exceptions.registration import (
-    KeyVersionNotFoundError,
-    KeyVersionRemovedError,
-    NoKeyVersionError,
-)
 from app.logging.events import KEY_TYPE_OPRF_SECRET, Log
-from app.models.oin import Oin
-from app.utils.datetime import now_utc
 
 logger = logging.getLogger(__name__)
 

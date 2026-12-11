@@ -970,6 +970,24 @@ reference = "v0.8.0"
 resolved_reference = "57e583792562776b04fb0dcd6139588d52ed02ee"
 
 [[package]]
+name = "gfprsshared"
+version = "0.1.0"
+description = "Shared code for the GFModules Pseudoniemendienst applications"
+optional = false
+python-versions = "^3.14"
+groups = ["main"]
+files = []
+develop = true
+
+[package.dependencies]
+cryptography = ">=50.0.0,<51.0.0"
+pydantic = "^2.12.5"
+
+[package.source]
+type = "directory"
+url = "libs"
+
+[[package]]
 name = "h11"
 version = "0.16.0"
 description = "A pure-Python, bring-your-own-I/O implementation of HTTP/1.1"
@@ -3100,4 +3118,4 @@ dev = ["pytest", "setuptools"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.14"
-content-hash = "3df3377777f97d813059d4c9a533e7b59f89d799e7b61dc4a82079f7b7bfd2f3"
+content-hash = "98b494b2faf442238cd951a53edfc9e82e95248249b96f478d618b166f1def93"

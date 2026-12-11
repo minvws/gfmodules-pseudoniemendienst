@@ -2,20 +2,20 @@ from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
 
 import pytest
-from pydantic import TypeAdapter, ValidationError
-
-from app.models.oin import Oin, RecipientOrganizationOin
-from app.models.organization_public_key import OrganizationPublicKeyRequest
-from app.models.requests.exchange import (
+from gfprsshared.models.oin import Oin, RecipientOrganizationOin
+from gfprsshared.models.requests.exchange import (
     ExchangeInputRequest,
     PersonalIdInputRequest,
     ReversiblePseudonymInputRequest,
 )
+from gfprsshared.models.requests.oprf import BlindRequest
+from pydantic import TypeAdapter, ValidationError
+
+from app.models.organization_public_key import OrganizationPublicKeyRequest
 from app.models.requests.hsm_key_version import (
     HsmKeyVersionRequest,
     HsmKeyVersionUpdateRequest,
 )
-from app.models.requests.oprf import BlindRequest
 
 
 def test_blind_request_encrypted_personal_id_is_normalized() -> None:

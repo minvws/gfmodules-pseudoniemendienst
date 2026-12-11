@@ -1,13 +1,12 @@
 import pytest
-from pydantic import ValidationError
-
-from app.models.oin import Oin, RecipientOrganizationOin
-from app.models.personal_id import PersonalId
-from app.models.requests.exchange import (
+from gfprsshared.models.oin import Oin, RecipientOrganizationOin
+from gfprsshared.models.personal_id import PersonalId
+from gfprsshared.models.requests.exchange import (
     PersonalIdInputRequest,
     PseudonymExchangeRequest,
     ReversiblePseudonymInputRequest,
 )
+from pydantic import ValidationError
 
 
 def test_pseudonym_exchange_request_should_validate(

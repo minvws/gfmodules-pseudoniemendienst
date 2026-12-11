@@ -3,19 +3,19 @@ from typing import Annotated
 
 import gfmodules.logging as gflog
 from fastapi import APIRouter, Depends, Security
+from gfprsshared.enums.personal_id_type import PersonalIdType
+from gfprsshared.exceptions.base import AppError
+from gfprsshared.exceptions.pseudonym import PseudonymOperationError
+from gfprsshared.models.auth.context import AuthContext
+from gfprsshared.models.auth.data import AuthorizationScope
+from gfprsshared.models.requests.oprf import BlindRequest
 from jwcrypto.jwk import JWK
 from starlette.responses import JSONResponse
 
 from app import container
 from app.auth import require_scopes
-from app.enums.personal_id_type import PersonalIdType
-from app.exceptions.base import AppError
-from app.exceptions.pseudonym import PseudonymOperationError
 from app.logging.events import Log
 from app.logging.exchange_audit import ExchangeAudit
-from app.models.auth.context import AuthContext
-from app.models.auth.data import AuthorizationScope
-from app.models.requests.oprf import BlindRequest
 from app.routers.exchange.support import authorize_exchange, log_pseudonym_failure
 from app.services.authorization_service import AuthorizationService
 from app.services.oprf.oprf_service import OprfService

@@ -3,16 +3,19 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 
 import pytest
-
-from app.db.models import HsmKeyVersionEntity, OrganizationEntity
-from app.db.session import DbSession
-from app.exceptions.access import OrganizationNotRegisteredError, RecipientNotFoundError
-from app.exceptions.registration import (
+from gfprsshared.exceptions.access import (
+    OrganizationNotRegisteredError,
+    RecipientNotFoundError,
+)
+from gfprsshared.exceptions.registration import (
     KeyVersionNotFoundError,
     KeyVersionRemovedError,
     NoKeyVersionError,
 )
-from app.models.oin import Oin
+from gfprsshared.models.oin import Oin
+
+from app.db.models import HsmKeyVersionEntity, OrganizationEntity
+from app.db.session import DbSession
 from app.services.hsm_key_version_service import HsmKeyVersionService
 
 

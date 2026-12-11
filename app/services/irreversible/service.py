@@ -14,17 +14,18 @@ import base64
 import logging
 from dataclasses import dataclass
 
-from app.exceptions.pseudonym import (
+from gfprsshared.exceptions.pseudonym import (
     CryptoFailureError,
     HsmUnreachableError,
     NoActiveKeyVersionError,
 )
-from app.models.oin import Oin
-from app.models.personal_id import PersonalId
+from gfprsshared.models.oin import Oin
+from gfprsshared.models.personal_id import PersonalId
+from gfprsshared.models.pseudonym_subject import pseudonym_subject
+
 from app.services.hsm.client import HSM_UNREACHABLE_ERRORS
 from app.services.hsm_key_version_service import HsmKeyVersionService
 from app.services.irreversible.keys import IrreversibleKeyOperations
-from app.services.pseudonym_subject import pseudonym_subject
 
 logger = logging.getLogger(__name__)
 

@@ -8,12 +8,12 @@ from typing import Literal, Protocol
 import gfmodules.logging as gflog
 from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from gfprsshared.crypto.hkdf import hkdf_derive
+from gfprsshared.models.oin import Oin
+from gfprsshared.protocols.key_destroyer import KeyDestroyer
 
 from app.logging.events import KEY_TYPE_REVERSIBLE_KEY, Log
-from app.models.oin import Oin
-from app.services.hkdf import hkdf_derive
 from app.services.hsm.client import HsmClient, HsmKeyNotFound
-from app.services.key_destroyer import KeyDestroyer
 
 logger = logging.getLogger(__name__)
 

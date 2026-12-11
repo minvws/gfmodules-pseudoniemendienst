@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
+from gfprsshared.utils.datetime import now_utc
 from sqlalchemy import (
     INTEGER,
     UUID,
@@ -11,8 +12,6 @@ from sqlalchemy import (
     Table,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-
-from app.utils.datetime import now_utc
 
 
 class Base(DeclarativeBase):

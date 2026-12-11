@@ -3,11 +3,11 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Path
+from gfprsshared.models.auth.context import AuthContext
 from starlette.responses import JSONResponse
 
 from app import container
 from app.auth import get_auth_ctx
-from app.models.auth.context import AuthContext
 from app.models.organization_public_key import (
     OrganizationPublicKeyRequest,
 )

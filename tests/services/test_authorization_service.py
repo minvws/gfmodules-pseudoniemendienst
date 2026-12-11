@@ -1,13 +1,13 @@
 import pytest
-
-from app.db.models import OrganizationEntity
-from app.enums.personal_id_type import PersonalIdType
-from app.exceptions.access import (
+from gfprsshared.enums.personal_id_type import PersonalIdType
+from gfprsshared.exceptions.access import (
     NotAllowedToRequestError,
     OrganizationNotRegisteredError,
     RecipientNotFoundError,
 )
-from app.models.oin import Oin
+from gfprsshared.models.oin import Oin
+
+from app.db.models import OrganizationEntity
 from app.services.authorization_service import AuthorizationService
 
 

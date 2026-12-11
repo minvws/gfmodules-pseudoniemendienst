@@ -1,0 +1,21 @@
+services:
+  regular_pseudonym:
+    build:
+      context: ../..
+      args:
+        NEW_UID: ${NEW_UID:-1000}
+        NEW_GID: ${NEW_GID:-1000}
+      dockerfile: apps/regular_pseudonym/docker/Dockerfile
+      target: dev
+    volumes:
+      - ../../apps/regular_pseudonym:/src/apps/regular_pseudonym
+      - ../../libs:/src/libs
+      - ../../secrets:/usr/local/secrets
+    ports:
+      - 6504:6504
+    networks:
+      - prs
+
+networks:
+  prs:
+    name: prs

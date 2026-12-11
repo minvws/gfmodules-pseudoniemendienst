@@ -1,0 +1,25 @@
+from dataclasses import dataclass
+
+from gfprsshared.models.auth.data import AuthorizationScope
+from gfprsshared.models.oin import Oin
+
+
+@dataclass(frozen=True)
+class AuthenticationClaims:
+    organization_id: Oin
+    client_organization_id: Oin
+    client_common_name: str
+
+
+@dataclass(frozen=True)
+class AuthContext:
+    """
+    Authentication context extracted from the bearer token. This can be used in the route handlers
+    """
+
+    # List of claims from the token
+    claims: AuthenticationClaims
+    # audience intended for
+    audience: str
+    # authorization scopes granted by the token
+    scope: list[AuthorizationScope]

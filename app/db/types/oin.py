@@ -1,9 +1,8 @@
 from typing import Any
 
+from gfprsshared.models.oin import Oin
 from sqlalchemy import String
 from sqlalchemy.types import TypeDecorator
-
-from app.models.oin import Oin
 
 
 class OinType(TypeDecorator[Oin]):

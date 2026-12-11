@@ -2,19 +2,19 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from gfmodules.logging.testing import assert_event_emitted, capture_records
-from starlette.testclient import TestClient
-
-from app.db.models.organization import OrganizationEntity
-from app.db.session import DbSession
-from app.exceptions.pseudonym import (
+from gfprsshared.exceptions.pseudonym import (
     CryptoFailureError,
     InvalidPseudonymError,
     PseudonymVersionDestroyedError,
 )
+from gfprsshared.models.auth.data import AuthorizationScope
+from gfprsshared.models.oin import Oin
+from gfprsshared.models.personal_id import PersonalId
+from starlette.testclient import TestClient
+
+from app.db.models.organization import OrganizationEntity
+from app.db.session import DbSession
 from app.logging.events import Log
-from app.models.auth.data import AuthorizationScope
-from app.models.oin import Oin
-from app.models.personal_id import PersonalId
 from app.services.organization_public_key_service import OrganizationPublicKeyService
 from app.services.reversible.service import ReversedPseudonym
 from tests.conftest import create_organization, setup_org_and_key

@@ -1,9 +1,9 @@
+from gfprsshared.exceptions.access import OrganizationNotRegisteredError
+from gfprsshared.models.oin import Oin
 from sqlalchemy import and_, select
 
 from app.db.models.organization import OrganizationEntity
 from app.db.repositories.repository_base import RepositoryBase
-from app.exceptions.access import OrganizationNotRegisteredError
-from app.models.oin import Oin
 
 
 class OrganizationRepository(RepositoryBase):

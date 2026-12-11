@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from app.db.models.personal_id_type import PersonalIdTypeEntity
-from app.enums.personal_id_type import PersonalIdType
-from app.models.oin import Oin
+from gfprsshared.enums.personal_id_type import PersonalIdType
+from gfprsshared.models.oin import Oin
 from app.db.models import OrganizationEntity, HsmKeyVersionEntity
 from app.config import get_config
 from app.db.db import Database

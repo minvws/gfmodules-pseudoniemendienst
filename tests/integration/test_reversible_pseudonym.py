@@ -11,6 +11,10 @@ from typing import Any
 
 import pytest
 from fastapi import FastAPI
+from gfprsshared.enums.personal_id_type import PersonalIdType
+from gfprsshared.models.auth.data import AuthorizationScope
+from gfprsshared.models.oin import Oin
+from gfprsshared.models.personal_id import PersonalId
 from sqlalchemy import select
 from starlette.testclient import TestClient
 
@@ -25,10 +29,6 @@ from app.db.models.hsm_key_versions import HsmKeyVersionEntity
 from app.db.models.organization import OrganizationEntity
 from app.db.models.personal_id_type import PersonalIdTypeEntity
 from app.db.session import DbSession
-from app.enums.personal_id_type import PersonalIdType
-from app.models.auth.data import AuthorizationScope
-from app.models.oin import Oin
-from app.models.personal_id import PersonalId
 from app.routers.errors import (
     install_app_error_handler,
     install_validation_error_handler,
@@ -218,8 +218,9 @@ def reversible_pseudonym_recipient_org_for_scope_test(
     organization_public_key_service: OrganizationPublicKeyService,
 ) -> tuple[OrganizationEntity, str]:
     """Recipient organization with public keys for scope_a and scope_b."""
+    from gfprsshared.enums.personal_id_type import PersonalIdType
+
     from app.db.models.personal_id_type import PersonalIdTypeEntity
-    from app.enums.personal_id_type import PersonalIdType
 
     # Get the personal ID type
     personal_ids = (

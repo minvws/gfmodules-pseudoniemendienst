@@ -1,0 +1,27 @@
+services:
+  app:
+    build:
+      # Repository root. This compose file lives in apps/well_known, so the
+      # root is two levels up. The context must be the repo root so the shared
+      # library (libs/) is part of the build.
+      context: ../..
+      args:
+        NEW_UID: ${NEW_UID:-1000}
+        NEW_GID: ${NEW_GID:-1000}
+      dockerfile: apps/well_known/docker/Dockerfile
+      target: dev
+    volumes:
+      # Mount the sources explicitly over the image copies for live edits. The
+      # image places the app at /src/apps/well_known and the shared library at
+      # /src/libs, so these paths must match the Dockerfile layout.
+      - ../../apps/well_known:/src/apps/well_known
+      - ../../libs:/src/libs
+      - ../../secrets:/usr/local/secrets
+    ports:
+      - 6503:6503
+    networks:
+      - prs
+
+networks:
+  prs:
+    name: prs
