@@ -2,8 +2,9 @@ import base64
 import json
 from typing import Annotated, Any
 
+import rfc8785
 from cryptography.hazmat.primitives.serialization import load_pem_private_key
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from jwcrypto import jwe, jwk, jws
 from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, ValidateAs
 from starlette.responses import JSONResponse
@@ -38,7 +39,13 @@ class ReceiverRequest(JweReceiverRequest):
 
 
 class InputRequest(BaseModel):
-    personalId: str
+    personalId: dict[str, str] = Field(
+        description=(
+            "A JSON object with string values, canonicalized using RFC 8785 "
+            "before OPRF blinding."
+        ),
+        examples=[{"landCode": "NL", "type": "BSN", "value": "950000012"}],
+    )
 
 
 def _b64url_json(part: str) -> Any:
@@ -103,22 +110,28 @@ def _jwe_report(
 
 @router.post(
     "/test/oprf/client",
-    summary="Create a blinded input and factor for a given BSN (or any other input)",
+    summary="Create a blinded input and factor for JSON input",
     tags=["OPRF Testing Services"],
     description="""
 This endpoint is for testing purposes only. It simulates the client-side OPRF
-blinding process. Given a personal ID (e.g., BSN), it returns a blinded input
-and the blind factor used for blinding.
+blinding process. Given a JSON object with string values, it canonicalizes it
+using RFC 8785 and returns a blinded input and the blind factor used for blinding.
 
-The personalId is not validated. Because the Pseudoniemendienst is not able to read
-the content of the blindedInput it does not validate the input.
+This helper does not validate identifier values or perform HKDF. The production
+Pseudoniemendienst receives only the blinded input.
 """,
 )
 def post_test_client(
     req: InputRequest,
     oprf_service: Annotated[OprfService, Depends(container.get_oprf_service)],
 ) -> JSONResponse:
-    return JSONResponse(oprf_service.blind_input(req.personalId))
+    try:
+        personal_id = rfc8785.dumps(req.personalId).decode("utf-8")
+    except (rfc8785.CanonicalizationError, UnicodeError) as e:
+        raise HTTPException(
+            status_code=422, detail="personalId must be valid RFC 8785 JSON"
+        ) from e
+    return JSONResponse(oprf_service.blind_input(personal_id))
 
 
 @router.post(

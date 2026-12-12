@@ -1,12 +1,18 @@
 # Steps To Create A Deterministic Pseudonym Using OPRF
 
+Cryptographic response values below are illustrative, not matching test vectors: use the fresh blinded input,
+blind factor, JWE and pseudonym returned by your own run. The test client accepts `personalId` only as a JSON object
+with string values and blinds its RFC8785/JCS canonical UTF-8 bytes. It does not validate identifier values or
+perform HKDF. For client-side HKDF derivation, see the
+[README](../README.md).
+
 ### Create a oprf input as a client
 
 Request:
 ```
 POST /test/oprf/client
 {
-  "personalId": "NL:bsn:950000012"
+  "personalId": {"landCode": "NL", "type": "BSN", "value": "950000012"}
 }
 ```
 
@@ -79,7 +85,7 @@ Response:
 }
 ```
 
-At this point, the `final_pseudonym` (`NN4uU...`) can be used by the receiver as the pseudonym for the personal ID `NL:bsn:950000012`.
+The `final_pseudonym` returned by your run is the pseudonym for the input.
 
 The `subject` always holds the evaluation for the latest key version. The `extraVersions` claim is empty when only one key version is active; during key rotation it holds the older versions as `{"<version>": "<base64 eval>"}`, so a receiver can also finalize against an older key version.
 
