@@ -200,6 +200,28 @@ def test_reverse_should_return_reversed_pseudonym_local(
     assert result.version == pseudonym.version
 
 
+def test_reverse_accepts_legacy_lowercase_personal_id(
+    local_reversible_pseudonym_service: ReversiblePseudonymService,
+    persisted_organization: OrganizationEntity,
+    version: int,
+) -> None:
+    recipient = persisted_organization.external_id
+    subject = f"NL:bsn:950000012|oin:{recipient.value}|test_scope".encode()
+    service = local_reversible_pseudonym_service
+    iv = service._derive_iv(recipient, version, subject)
+    ciphertext = service._keys.encrypt(recipient, version, iv, subject)
+    value = base64.urlsafe_b64encode(
+        b"\x01" + version.to_bytes(2, "big") + ciphertext + iv
+    ).decode("ascii")
+
+    result = service.reverse(value, recipient)
+
+    assert result.personal_id.as_str() == "NL:BSN:950000012"
+    assert result.recipient_organization == f"oin:{recipient.value}"
+    assert result.recipient_scope == "test_scope"
+    assert result.version == version
+
+
 def test_reverse_should_raise_when_invalid_base64_hsm(
     reversible_pseudonym_service: ReversiblePseudonymService,
     persisted_organization: OrganizationEntity,
@@ -247,7 +269,7 @@ def test_pseudonym_changes_with_input_scope_organization_and_version_local(
     ).value
 
     # Different personal ID
-    different_pid = PersonalId.from_str("NL:bsn:950000024")
+    different_pid = PersonalId.from_str("NL:BSN:950000024")
     assert (
         local_reversible_pseudonym_service.generate(
             different_pid,

@@ -44,6 +44,7 @@ from app.db.repositories.organization_public_key_repository import (
 )
 from app.db.repositories.organization_repository import OrganizationRepository
 from app.db.session import DbSession
+from app.enums.identifier_type import IdentifierType
 from app.enums.personal_id_type import PersonalIdType
 from app.logging.events import Log
 from app.models.auth.data import AuthorizationScope
@@ -520,12 +521,12 @@ def valid_client_common_name() -> str:
 
 @pytest.fixture(scope="session")
 def mock_personal_id() -> PersonalId:
-    return PersonalId("NL", "bsn", "999990007")
+    return PersonalId("NL", IdentifierType.BSN, "999990007")
 
 
 @pytest.fixture(scope="session")
 def mock_personal_id_2() -> PersonalId:
-    return PersonalId("NL", "bsn", "999990019")
+    return PersonalId("NL", IdentifierType.BSN, "999990019")
 
 
 ALL_SCOPES = " ".join(scope.value for scope in AuthorizationScope)

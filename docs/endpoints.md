@@ -186,12 +186,21 @@ Errors: `403` when the calling organization may not request OPRF pseudonyms, `40
 
 ## Exchange Services
 
+Personal IDs require the exact identifier type `BSN`. The exchange endpoints reject lowercase and mixed-case
+type values; returned personal IDs use `NL:BSN:<value>`. The identifier enum `IdentifierType.BSN`
+is separate from the unchanged authorization category `personal_id`.
+In Python, `PersonalId` takes an `IdentifierType` directly; `from_str` and `from_dict` convert incoming string values.
+
+**Compatibility:** the change from canonical `bsn` to `BSN` changes newly generated reversible and irreversible
+pseudonyms. Existing stored references are not migrated automatically. Previously issued reversible pseudonyms
+remain readable while their key version is active; their recovered personal IDs are returned with uppercase `BSN`.
+
 #### `POST /exchange/reversible-pseudonym`
 Exchange a personal ID, or a reversible pseudonym issued to the calling organization, for a reversible pseudonym bound to a recipient organization/scope. Requires the `prs:pseudonym` OAuth scope. The response is a JWE encrypted to the recipient's registered public key for that scope (content type `application/jwe`, status `201`); its decrypted `subject` claim is `pseudonym:reversible:<...>` and its `keyVersion` claim the recipient's HSM key version the pseudonym was made with. The pseudonym is deterministic for the same personal ID, organization, scope and key version, is computed with keys held in the HSM (see [component-crypto.md](component-crypto.md)), and can only be reversed to the personal ID by the PRS. When the HSM cannot be reached the endpoint returns `503`.
 
 ```json
 {
-  "personalId": "NL:bsn:950000012",
+  "personalId": "NL:BSN:950000012",
   "recipientOrganization": "oin:00000099000000001000",
   "recipientScope": "bar"
 }
@@ -205,7 +214,7 @@ Exchange a personal ID, or a reversible pseudonym issued to the calling organiza
 }
 ```
 
-`personalId` is either `"<landCode>:<type>:<value>"` or an object `{"landCode": "NL", "type": "bsn", "value": "950000012"}`. Instead of `personalId`, `reversiblePseudonym` may hold a reversible pseudonym that was issued to the calling organization, either as the bare value or exactly as received in the JWE `subject` (`pseudonym:reversible:<...>`); the PRS reverses it for the caller first and never returns the personal ID. Exactly one of the two must be given.
+`personalId` is either `"<landCode>:<type>:<value>"` or an object `{"landCode": "NL", "type": "BSN", "value": "950000012"}`. Instead of `personalId`, `reversiblePseudonym` may hold a reversible pseudonym that was issued to the calling organization, either as the bare value or exactly as received in the JWE `subject` (`pseudonym:reversible:<...>`); the PRS reverses it for the caller first and never returns the personal ID. Exactly one of the two must be given.
 
 Before the input is processed, two administrator-managed authorizations are checked (the "dubbele bevoegdheidscontrole" from the technical design, PRS-AK-DBAC):
 
@@ -219,7 +228,7 @@ Exchange a personal ID, or a reversible pseudonym issued to the calling organiza
 
 ```json
 {
-  "personalId": "NL:bsn:950000012",
+  "personalId": "NL:BSN:950000012",
   "recipientOrganization": "oin:00000099000000001000",
   "recipientScope": "bar"
 }

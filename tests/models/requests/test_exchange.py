@@ -10,6 +10,15 @@ from app.models.requests.exchange import (
 )
 
 
+def test_personal_id_schema_examples_use_canonical_identifier_type() -> None:
+    examples = PersonalIdInputRequest.model_json_schema()["examples"]
+
+    assert [example["personalId"] for example in examples] == [
+        "NL:BSN:950000012",
+        {"landCode": "NL", "type": "BSN", "value": "950000012"},
+    ]
+
+
 def test_pseudonym_exchange_request_should_validate(
     valid_organization_id: Oin,
 ) -> None:

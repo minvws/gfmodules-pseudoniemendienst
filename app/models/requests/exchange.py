@@ -52,14 +52,14 @@ class PersonalIdInputRequest(PseudonymExchangeRequest):
         json_schema_extra={
             "examples": [
                 {
-                    "personalId": "NL:bsn:950000012",
+                    "personalId": "NL:BSN:950000012",
                     "recipientOrganization": EXAMPLE_RECIPIENT_ORGANIZATION,
                     "recipientScope": "nvi",
                 },
                 {
                     "personalId": {
                         "landCode": "NL",
-                        "type": "bsn",
+                        "type": "BSN",
                         "value": "950000012",
                     },
                     "recipientOrganization": EXAMPLE_RECIPIENT_ORGANIZATION,
@@ -73,7 +73,8 @@ class PersonalIdInputRequest(PseudonymExchangeRequest):
         ...,
         description=(
             "Personal ID as `<landCode>:<type>:<value>` or as an object with "
-            "`landCode`, `type` and `value`."
+            "`landCode`, `type` and `value`. The identifier type must be exactly "
+            "`BSN`; lowercase and mixed-case values are rejected."
         ),
     )
 
