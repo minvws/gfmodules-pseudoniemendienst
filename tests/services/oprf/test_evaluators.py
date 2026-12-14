@@ -8,12 +8,20 @@ from app.db.models.hsm_key_versions import HsmKeyVersionEntity
 from app.db.models.organization import OrganizationEntity
 from app.db.session import DbSession
 from app.exceptions.access import RecipientNotFoundError
-from app.models.external_id import ExternalId
+from app.models.external_id import ExternalId, RecipientOrganization
 from app.services.oprf.evaluators import (
     HsmOprfEvaluator,
     LocalOprfEvaluator,
     OprfHsmKeyLabel,
 )
+
+OIN = "00000099000000001000"
+
+# The same OIN organization in each of its forms
+SAME_OIN: list[ExternalId] = [
+    ExternalId(f"oin:{OIN}"),
+    RecipientOrganization(f"oin:{OIN}"),
+]
 
 
 def test_label_str_should_format_correctly(valid_organization_id: ExternalId) -> None:
@@ -144,3 +152,18 @@ def test_hsm_oprf_evaluator_evaluate_should_raise_when_org_not_found(
 ) -> None:
     with pytest.raises(RecipientNotFoundError):
         hsm_oprf_evaluator.evaluate(valid_organization_id_2, b"test_blinded")
+
+
+@pytest.mark.parametrize("organization", SAME_OIN)
+def test_label_of_an_oin_is_unchanged(organization: ExternalId) -> None:
+    # The label of the HSM keys that exist already
+    assert str(OprfHsmKeyLabel(organization, 3)) == f"oin-{OIN}-oprf-v3"
+
+
+@pytest.mark.parametrize("identifier_type", ["ura", "kvk"])
+def test_label_of_other_types_carries_their_type(identifier_type: str) -> None:
+    organization = ExternalId(f"{identifier_type}:12345678")
+
+    assert (
+        str(OprfHsmKeyLabel(organization, 1)) == f"{identifier_type}-12345678-oprf-v1"
+    )
