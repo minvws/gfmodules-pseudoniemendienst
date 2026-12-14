@@ -1,0 +1,24 @@
+services:
+  oprf:
+    image: gfmodules-pseudoniemendienst-oprf
+    container_name: gfmodules-pseudoniemendienst-oprf
+    build:
+      context: ../..
+      args:
+        NEW_UID: ${NEW_UID:-1000}
+        NEW_GID: ${NEW_GID:-1000}
+      dockerfile: apps/oprf/docker/Dockerfile
+      target: dev
+    volumes:
+      - ../../apps/oprf:/src/apps/oprf
+      - ../../libs:/src/libs
+      - ../../secrets:/usr/local/secrets
+    ports:
+      - 6505:6505
+    networks:
+      - prs
+
+networks:
+  prs:
+    external: true
+    name: prs

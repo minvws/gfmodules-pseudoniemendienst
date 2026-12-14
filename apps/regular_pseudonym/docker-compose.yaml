@@ -1,5 +1,7 @@
 services:
   regular_pseudonym:
+    image: gfmodules-pseudoniemendienst-regular-pseudonym
+    container_name: gfmodules-pseudoniemendienst-regular-pseudonym
     build:
       context: ../..
       args:
