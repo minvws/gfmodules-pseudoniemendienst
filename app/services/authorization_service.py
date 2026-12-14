@@ -4,7 +4,7 @@ from app.db.db import Database
 from app.db.repositories.organization_repository import OrganizationRepository
 from app.enums.personal_id_type import PersonalIdType
 from app.exceptions.access import NotAllowedToRequestError, RecipientNotFoundError
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 
 logger = logging.getLogger(__name__)
 
@@ -14,7 +14,7 @@ class AuthorizationService:
         self.db = db
 
     def validate_allowed_to_request(
-        self, organization_id: Oin, personal_id_type: PersonalIdType
+        self, organization_id: ExternalId, personal_id_type: PersonalIdType
     ) -> None:
         with self.db.get_db_session() as session:
             org_repo = session.get_repository(OrganizationRepository)
@@ -25,7 +25,7 @@ class AuthorizationService:
                 raise NotAllowedToRequestError(personal_id_type)
 
     def validate_allowed_to_receive(
-        self, organization_id: Oin, personal_id_type: PersonalIdType
+        self, organization_id: ExternalId, personal_id_type: PersonalIdType
     ) -> None:
         with self.db.get_db_session() as session:
             org_repo = session.get_repository(OrganizationRepository)

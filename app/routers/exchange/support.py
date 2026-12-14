@@ -15,7 +15,7 @@ from app.exceptions.pseudonym import InvalidPersonalIdError, PseudonymOperationE
 from app.logging.events import Log
 from app.logging.exchange_audit import ExchangeAudit
 from app.models.auth.context import AuthContext
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 from app.models.personal_id import PersonalId, PersonalIdValidationError
 from app.models.requests.exchange import (
     ExchangeInputRequest,
@@ -30,7 +30,7 @@ def authorize_exchange(
     logger: logging.Logger,
     authorization_service: AuthorizationService,
     auth: AuthContext,
-    recipient: Oin,
+    recipient: ExternalId,
     personal_id_type: PersonalIdType,
     operation: str,
 ) -> None:
@@ -73,7 +73,7 @@ def get_recipient_public_key(
     logger: logging.Logger,
     organization_public_key_service: OrganizationPublicKeyService,
     audit: ExchangeAudit,
-    recipient: Oin,
+    recipient: ExternalId,
     scope: str,
 ) -> OrganizationPublicKeyEntity:
     try:
@@ -128,7 +128,7 @@ def resolve_personal_id(
     reversible_service: ReversiblePseudonymService,
     audit: ExchangeAudit,
     req: ExchangeInputRequest,
-    caller: Oin,
+    caller: ExternalId,
     failure_message: str,
 ) -> PersonalId:
     if not isinstance(req, ReversiblePseudonymInputRequest):

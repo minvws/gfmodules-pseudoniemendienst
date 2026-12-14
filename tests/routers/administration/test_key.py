@@ -6,7 +6,7 @@ from starlette.testclient import TestClient
 from app.db.models.organization import OrganizationEntity
 from app.db.session import DbSession
 from app.models.auth.data import AuthorizationScope
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 from tests.conftest import create_signed_jws, generate_rsa_keypair
 
 
@@ -121,7 +121,7 @@ def test_get_keys_should_return_empty_list_when_no_keys(
     client: TestClient,
     org_without_key_versions: OrganizationEntity,
     db_session: DbSession,
-    valid_client_organization_id: Oin,
+    valid_client_organization_id: ExternalId,
     valid_client_common_name: str,
     expected_audiences: list[str],
 ) -> None:
@@ -131,8 +131,8 @@ def test_get_keys_should_return_empty_list_when_no_keys(
     # Create headers for this organization
     all_scopes = " ".join(scope.value for scope in AuthorizationScope)
     headers = {
-        "x-gf-sub": org_without_key_versions.external_id.value,
-        "x-gf-act-sub": valid_client_organization_id.value,
+        "x-gf-sub": org_without_key_versions.external_id.identifier,
+        "x-gf-act-sub": valid_client_organization_id.identifier,
         "x-gf-act-cn": valid_client_common_name,
         "x-gf-audience": expected_audiences[0],
         "x-gf-scope": all_scopes,

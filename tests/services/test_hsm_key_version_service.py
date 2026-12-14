@@ -12,7 +12,7 @@ from app.exceptions.registration import (
     KeyVersionRemovedError,
     NoKeyVersionError,
 )
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 from app.services.hsm_key_version_service import HsmKeyVersionService
 
 
@@ -58,7 +58,7 @@ def test_get_versions_by_organization_id_should_succeed(
 
 
 def test_get_versions_by_organization_id_should_raise_when_org_not_registered(
-    hsm_key_version_service: HsmKeyVersionService, valid_organization_id_2: Oin
+    hsm_key_version_service: HsmKeyVersionService, valid_organization_id_2: ExternalId
 ) -> None:
     with pytest.raises(OrganizationNotRegisteredError):
         hsm_key_version_service.get_versions_by_organization_id(valid_organization_id_2)
@@ -75,7 +75,7 @@ def test_get_active_version_numbers_by_organization_oin_should_succeed(
 
 
 def test_get_active_version_numbers_by_organization_oin_should_raise(
-    hsm_key_version_service: HsmKeyVersionService, valid_organization_id_2: Oin
+    hsm_key_version_service: HsmKeyVersionService, valid_organization_id_2: ExternalId
 ) -> None:
 
     with pytest.raises(RecipientNotFoundError):
@@ -128,7 +128,7 @@ def test_increase_version_for_org_should_succeed(
 
 
 def test_increase_version_for_org_should_raise_when_org_not_registered(
-    hsm_key_version_service: HsmKeyVersionService, valid_organization_id_2: Oin
+    hsm_key_version_service: HsmKeyVersionService, valid_organization_id_2: ExternalId
 ) -> None:
     with pytest.raises(OrganizationNotRegisteredError):
         hsm_key_version_service.increase_version_for_org(valid_organization_id_2)
@@ -137,7 +137,7 @@ def test_increase_version_for_org_should_raise_when_org_not_registered(
 def test_increase_version_for_org_should_raise_when_no_versions_exist(
     hsm_key_version_service: HsmKeyVersionService,
     db_session: DbSession,
-    valid_organization_id_2: Oin,
+    valid_organization_id_2: ExternalId,
 ) -> None:
     org = OrganizationEntity(
         external_id=valid_organization_id_2,
@@ -169,7 +169,7 @@ def test_update_version_by_organization_id_should_succeed(
 
 
 def test_update_version_by_organization_id_should_raise_when_org_not_registered(
-    hsm_key_version_service: HsmKeyVersionService, valid_organization_id_2: Oin
+    hsm_key_version_service: HsmKeyVersionService, valid_organization_id_2: ExternalId
 ) -> None:
     with pytest.raises(OrganizationNotRegisteredError):
         hsm_key_version_service.update_version_by_organization_id(

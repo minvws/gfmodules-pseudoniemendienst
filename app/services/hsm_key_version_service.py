@@ -16,7 +16,7 @@ from app.exceptions.registration import (
     NoKeyVersionError,
 )
 from app.logging.events import KEY_TYPE_OPRF_SECRET, Log
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 from app.utils.datetime import now_utc
 
 logger = logging.getLogger(__name__)
@@ -38,7 +38,7 @@ class HsmKeyVersionService:
 
     def get_versions_by_organization_id(
         self,
-        organization_external_id: Oin,
+        organization_external_id: ExternalId,
     ) -> list[HsmKeyVersionEntity]:
         """
         Returns all key versions for the given organization id, regardless of
@@ -67,7 +67,7 @@ class HsmKeyVersionService:
 
     def get_active_version_numbers_by_organization_oin(
         self,
-        organization_external_id: Oin,
+        organization_external_id: ExternalId,
     ) -> list[int]:
         """
         Returns active version numbers for the organization at the current moment.
@@ -108,7 +108,7 @@ class HsmKeyVersionService:
 
     def increase_version_for_org(
         self,
-        organization_external_id: Oin,
+        organization_external_id: ExternalId,
         from_dt: datetime | None = None,
         until_dt: datetime | None = None,
     ) -> HsmKeyVersionEntity:
@@ -156,7 +156,7 @@ class HsmKeyVersionService:
     def update_version_by_organization_id(
         self,
         version_id: uuid.UUID,
-        organization_external_id: Oin,
+        organization_external_id: ExternalId,
         until_dt: datetime | None = None,
     ) -> dict[str, Any]:
         """

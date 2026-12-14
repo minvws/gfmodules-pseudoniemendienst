@@ -17,7 +17,7 @@ from app.db.models.organization import OrganizationEntity
 from app.db.session import DbSession
 from app.exceptions.pseudonym import PseudonymOperationError
 from app.logging.events import Log
-from app.models.oin import Oin, RecipientOrganizationOin
+from app.models.external_id import ExternalId, RecipientOrganization
 from app.models.requests.oprf import BlindRequest
 from app.services.oprf.oprf_service import OprfService
 from app.services.organization_public_key_service import OrganizationPublicKeyService
@@ -42,8 +42,8 @@ def blind_request(persisted_organization: OrganizationEntity) -> BlindRequest:
     """Fixture to create a blind request for testing."""
     return BlindRequest(
         encryptedPersonalId=blinded_input(),
-        recipientOrganization=RecipientOrganizationOin(
-            f"oin:{persisted_organization.external_id.value}"
+        recipientOrganization=RecipientOrganization(
+            str(persisted_organization.external_id)
         ),
         recipientScope="nvi",
     )
@@ -106,12 +106,12 @@ def test_unhandled_exception_emits_sys_event_and_returns_500(
                 "/oprf/eval",
                 json={
                     "encryptedPersonalId": "Zm9v",
-                    "recipientOrganization": f"oin:{persisted_organization.external_id.value}",
+                    "recipientOrganization": str(persisted_organization.external_id),
                     "recipientScope": "nvi",
                 },
                 headers={
                     **valid_headers,
-                    "x-gf-sub": persisted_organization.external_id.value,
+                    "x-gf-sub": persisted_organization.external_id.identifier,
                 },
             )
             print(response.text)
@@ -161,7 +161,7 @@ def test_db_retry_emits_connection_events(
 
 
 def test_db_rejections_are_logged_without_the_rejected_value(
-    record_logs: RecordLogs, db_session: DbSession, valid_organization_id: Oin
+    record_logs: RecordLogs, db_session: DbSession, valid_organization_id: ExternalId
 ) -> None:
     records = record_logs(DB_LOGGER)
     rejected = "x" * 300
