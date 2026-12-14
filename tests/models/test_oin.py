@@ -1,61 +1,61 @@
 import pytest
 
+from app.models.external_id import ExternalId
 from app.models.oin import Oin
 
 
-@pytest.fixture
-def valid_organization_id() -> Oin:
-    return Oin("00000099000000002000")
-
-
-@pytest.fixture
-def valid_organization_id_2() -> Oin:
-    return Oin("00000099000000003000")
-
-
 # Test cases using fixtures
-def test_oin_value_should_match_input(valid_organization_id: Oin) -> None:
-    assert valid_organization_id.value == "00000099000000002000"
+def test_oin_value_should_match_input(valid_organization_id: ExternalId) -> None:
+    oin = Oin(valid_organization_id.identifier)
+    assert oin.value == "00000099000000002000"
 
 
-def test_oin_prefix_should_be_8_digits(valid_organization_id: Oin) -> None:
-    assert valid_organization_id.prefix == "00000099"
-    assert len(valid_organization_id.prefix) == 8
+def test_oin_prefix_should_be_8_digits(valid_organization_id: ExternalId) -> None:
+    oin = Oin(valid_organization_id.identifier)
+    assert oin.prefix == "00000099"
+    assert len(oin.prefix) == 8
 
 
-def test_oin_number_should_be_after_prefix(valid_organization_id: Oin) -> None:
-    assert valid_organization_id.number == "000000002000"
+def test_oin_number_should_be_after_prefix(valid_organization_id: ExternalId) -> None:
+    oin = Oin(valid_organization_id.identifier)
+    assert oin.number == "000000002000"
 
 
-def test_oin_mainnumber_should_be_correct(valid_organization_id: Oin) -> None:
+def test_oin_mainnumber_should_be_correct(valid_organization_id: ExternalId) -> None:
+    oin = Oin(valid_organization_id.identifier)
     # For "00000099000000002000" (8 + 12)
     # prefix = "00000099", number = "000000002000"
     # The number ends with "000", so suffix = "000"
     # mainnumber = number without suffix = "000000002"
-    assert valid_organization_id.mainnumber == "000000002"
-    assert valid_organization_id.suffix == "000"
+    assert oin.mainnumber == "000000002"
+    assert oin.suffix == "000"
 
 
-def test_oin_str_should_return_value(valid_organization_id: Oin) -> None:
-    assert str(valid_organization_id) == "00000099000000002000"
+def test_oin_str_should_return_value(valid_organization_id: ExternalId) -> None:
+    oin = Oin(valid_organization_id.identifier)
+    assert str(oin) == "00000099000000002000"
 
 
-def test_oin_equality_with_same_value(valid_organization_id: Oin) -> None:
+def test_oin_equality_with_same_value(valid_organization_id: ExternalId) -> None:
+    oin = Oin(valid_organization_id.identifier)
     oin2 = Oin("00000099000000002000")
-    assert valid_organization_id == oin2
-    assert valid_organization_id == "00000099000000002000"
+    assert oin == oin2
+    assert oin == "00000099000000002000"
 
 
 def test_oin_equality_with_different_value(
-    valid_organization_id: Oin, valid_organization_id_2: Oin
+    valid_organization_id: ExternalId, valid_organization_id_2: ExternalId
 ) -> None:
-    assert valid_organization_id != valid_organization_id_2
-    assert valid_organization_id != "00000099000000003000"
+    oin = Oin(valid_organization_id.identifier)
+    oin_2 = Oin(valid_organization_id_2.identifier)
+    assert oin != oin_2
+    assert oin != "00000099000000003000"
 
 
-def test_oin_hashing(valid_organization_id: Oin) -> None:
+def test_oin_hashing(valid_organization_id: ExternalId) -> None:
+    oin = Oin(valid_organization_id.identifier)
     oin2 = Oin("00000099000000002000")
-    assert hash(valid_organization_id) == hash(oin2)
+    assert hash(oin) == hash(oin2)
 
 
 # Test cases for 9-character mainnumber
