@@ -130,3 +130,61 @@ def test_from_request_missing_required_header_should_raise(
 
     with pytest.raises(ValidationError):
         AuthHeaders.from_request(request)
+
+
+@pytest.mark.parametrize(
+    "organization_id, client_organization_id",
+    [
+        ("oin:{org}", "oin:{client}"),
+        ("{org}", "oin:{client}"),
+        ("oin:{org}", "{client}"),
+    ],
+    ids=["both-prefixed", "prefixed-act-sub", "prefixed-sub"],
+)
+def test_model_validate_accepts_oin_external_ids(
+    valid_organization_id: Oin,
+    valid_client_organization_id: Oin,
+    valid_client_common_name: str,
+    organization_id: str,
+    client_organization_id: str,
+) -> None:
+    values = {
+        "org": str(valid_organization_id),
+        "client": str(valid_client_organization_id),
+    }
+    data = {
+        "x-gf-sub": organization_id.format(**values),
+        "x-gf-act-sub": client_organization_id.format(**values),
+        "x-gf-act-cn": valid_client_common_name,
+        "x-gf-audience": "prs.service",
+        "x-gf-scope": "prs:oprf-pseudonym",
+    }
+
+    result = AuthHeaders.model_validate(data)
+
+    assert result.organization_id == valid_organization_id
+    assert result.client_organization_id == valid_client_organization_id
+
+
+@pytest.mark.parametrize("header", ["x-gf-sub", "x-gf-act-sub"])
+@pytest.mark.parametrize(
+    "value", ["kvk:12345678", "ura:12345678", "abc:12345678", "oin:invalid"]
+)
+def test_model_validate_rejects_other_external_id_types(
+    valid_organization_id: Oin,
+    valid_client_organization_id: Oin,
+    valid_client_common_name: str,
+    header: str,
+    value: str,
+) -> None:
+    data = {
+        "x-gf-sub": str(valid_organization_id),
+        "x-gf-act-sub": str(valid_client_organization_id),
+        "x-gf-act-cn": valid_client_common_name,
+        "x-gf-audience": "prs.service",
+        "x-gf-scope": "prs:oprf-pseudonym",
+        header: value,
+    }
+
+    with pytest.raises(ValidationError):
+        AuthHeaders.model_validate(data)

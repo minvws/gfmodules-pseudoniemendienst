@@ -9,6 +9,8 @@ from app.models.oin import Oin
 
 logger = logging.getLogger(__name__)
 
+OIN_TYPE = "oin"
+
 
 class AuthHeaders(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
@@ -20,6 +22,23 @@ class AuthHeaders(BaseModel):
     scope: Annotated[
         list[AuthorizationScope], Field(alias="x-gf-scope", default_factory=list)
     ]
+
+    @field_validator("organization_id", "client_organization_id", mode="before")
+    @classmethod
+    def strip_oin_type(cls, data: Any) -> Any:
+        """
+        The gateway passes organization identifiers as external ids (`<type>:<identifier>`); a bare value is an OIN.
+        Only OINs are supported here until the PRS handles external ids (gfmodules-coordination-private#1218).
+        """
+        if not isinstance(data, str) or ":" not in data:
+            return data
+
+        identifier_type, _, identifier = data.partition(":")
+        if identifier_type != OIN_TYPE:
+            raise ValueError(
+                f"Unsupported organization identifier type {identifier_type!r}, expected {OIN_TYPE!r}"
+            )
+        return identifier
 
     @field_validator("scope", mode="before")
     @classmethod
