@@ -1,5 +1,7 @@
 services:
   app:
+    image: gfmodules-pseudoniemendienst-well-known
+    container_name: gfmodules-pseudoniemendienst-well-known
     build:
       # Repository root. This compose file lives in apps/well_known, so the
       # root is two levels up. The context must be the repo root so the shared
