@@ -1,6 +1,16 @@
 import pytest
 
-from app.models.oin import Oin, RecipientOrganizationOin
+from app.models.oin import Oin
+
+
+@pytest.fixture
+def valid_organization_id() -> Oin:
+    return Oin("00000099000000002000")
+
+
+@pytest.fixture
+def valid_organization_id_2() -> Oin:
+    return Oin("00000099000000003000")
 
 
 # Test cases using fixtures
@@ -77,30 +87,3 @@ def test_oin_should_raise_when_negative_integer() -> None:
 def test_oin_should_raise_when_wrong_type() -> None:
     with pytest.raises(ValueError, match="must be a string or integer"):
         Oin([1, 2, 3])
-
-
-# RecipientOrganizationOin tests
-def test_recipient_organization_oin_should_create_with_prefix() -> None:
-    oin = RecipientOrganizationOin("oin:00000099000000001000")
-    assert oin.value == "00000099000000001000"
-    assert str(oin) == "oin:00000099000000001000"
-
-
-def test_recipient_organization_oin_should_create_without_prefix() -> None:
-    oin = RecipientOrganizationOin("00000099000000001000")
-    assert oin.value == "00000099000000001000"
-    assert str(oin) == "oin:00000099000000001000"
-
-
-def test_recipient_organization_oin_should_raise_when_invalid_format() -> None:
-    # The error comes from the parent Oin class when the value is invalid
-    with pytest.raises(ValueError, match="Expected 20 characters"):
-        RecipientOrganizationOin("invalid")
-
-
-def test_recipient_organization_oin_should_create_from_oin(
-    valid_organization_id: Oin,
-) -> None:
-    recipient_oin = RecipientOrganizationOin(valid_organization_id)
-    assert recipient_oin.value == valid_organization_id.value
-    assert str(recipient_oin) == f"oin:{valid_organization_id.value}"

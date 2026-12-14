@@ -9,7 +9,6 @@ from app.logging.events import (
     KEY_TYPE_REVERSIBLE_KEY,
     Log,
 )
-from app.models.identifier_type import key_identifier
 from app.services.hsm_key_version_service import HsmKeyVersionService
 from app.services.key_destroyer import KeyDestroyer
 
@@ -71,16 +70,16 @@ class HsmKeyCleanupService:
         return True
 
     def _destroy_keys(self, version: HsmKeyVersionEntity) -> None:
-        oin = version.organization.external_id
+        organization = version.organization.external_id
         for keys, key_type in self.__keys_by_key_type:
-            if keys.destroy(oin, version.version):
+            if keys.destroy(organization, version.version):
                 gflog.emit(
                     logger,
                     Log.KEY_VERSION_DESTROYED,
                     "expired HSM key version destroyed",
                     fields={
                         "key_type": key_type,
-                        "organization_identifier": key_identifier(oin),
+                        "organization_identifier": str(organization),
                         "destroyed_version": version.version,
                     },
                 )

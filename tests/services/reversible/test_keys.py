@@ -4,9 +4,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from requests.exceptions import ConnectionError, HTTPError
 
-from app.models.external_id import ExternalId
-from app.models.identifier_type import OrganizationIdentifier
-from app.models.oin import Oin, RecipientOrganizationOin
+from app.models.external_id import ExternalId, RecipientOrganization
 from app.services.hkdf import hkdf_derive
 from app.services.hsm.client import HsmKeyNotFound
 from app.services.reversible.keys import (
@@ -19,30 +17,33 @@ OIN = "00000099000000001000"
 MASTER_KEY = b"\x01" * 32
 
 # The same OIN organization in each of its forms
-SAME_OIN: list[OrganizationIdentifier] = [
-    Oin(OIN),
-    RecipientOrganizationOin(f"oin:{OIN}"),
+SAME_OIN: list[ExternalId] = [
     ExternalId(f"oin:{OIN}"),
+    RecipientOrganization(f"oin:{OIN}"),
 ]
 
 
 def test_reversible_key_label_str_should_format_correctly(
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     # Test with hmac kind
-    label_hmac = ReversibleKeyLabel(oin=valid_organization_id, version=1, kind="hmac")
-    expected_hmac = f"oin-{valid_organization_id.value}-rp-v1-hmac"
+    label_hmac = ReversibleKeyLabel(
+        organization=valid_organization_id, version=1, kind="hmac"
+    )
+    expected_hmac = f"oin-{valid_organization_id.identifier}-rp-v1-hmac"
     assert str(label_hmac) == expected_hmac
 
     # Test with aes kind
-    label_aes = ReversibleKeyLabel(oin=valid_organization_id, version=1, kind="aes")
-    expected_aes = f"oin-{valid_organization_id.value}-rp-v1-aes"
+    label_aes = ReversibleKeyLabel(
+        organization=valid_organization_id, version=1, kind="aes"
+    )
+    expected_aes = f"oin-{valid_organization_id.identifier}-rp-v1-aes"
     assert str(label_aes) == expected_aes
 
 
 def test_local_reversible_key_operations_hmac_should_return_valid_hash(
     local_reversible_key_operations: LocalReversibleKeyOperations,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     result = local_reversible_key_operations.hmac(
         valid_organization_id, 1, b"test_data"
@@ -52,7 +53,7 @@ def test_local_reversible_key_operations_hmac_should_return_valid_hash(
 
 
 def test_local_reversible_key_operations_hmac_should_known_answer() -> None:
-    mock_oin = Oin("00000099000000001000")
+    mock_oin = ExternalId("oin:00000099000000001000")
     # pre computed master key with genkey(32)
     local_master_key = "syZVxBu2eCIBFEJaKgKZay_Sce8oGSUeXKCGjguv6qY="
     # pre computed value of the hex of the output of hmac method by passing
@@ -69,7 +70,7 @@ def test_local_reversible_key_operations_hmac_should_known_answer() -> None:
 
 def test_local_reversible_key_operations_encrypt_should_return_encrypted_data(
     local_reversible_key_operations: LocalReversibleKeyOperations,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     iv = b"1234567890123456"  # 16 bytes for AES-CBC
     data = b"test_data"
@@ -82,7 +83,7 @@ def test_local_reversible_key_operations_encrypt_should_return_encrypted_data(
 
 def test_local_reversible_key_operations_encrypt_should_raise_when_invalid_iv(
     local_reversible_key_operations: LocalReversibleKeyOperations,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     iv = b"invalid_iv"  # Not 16 bytes
     data = b"test_data"
@@ -93,7 +94,7 @@ def test_local_reversible_key_operations_encrypt_should_raise_when_invalid_iv(
 
 def test_local_reversible_key_operations_decrypt_should_return_decrypted_data(
     local_reversible_key_operations: LocalReversibleKeyOperations,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     iv = b"1234567890123456"  # 16 bytes for AES-CBC
     original_data = b"test_data"
@@ -113,7 +114,7 @@ def test_local_reversible_key_operations_decrypt_should_return_decrypted_data(
 
 def test_local_reversible_key_operations_decrypt_should_raise_when_invalid_iv(
     local_reversible_key_operations: LocalReversibleKeyOperations,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     iv = b"invalid_iv"  # Not 16 bytes
     data = b"test_data"
@@ -124,7 +125,7 @@ def test_local_reversible_key_operations_decrypt_should_raise_when_invalid_iv(
 
 def test_local_reversible_key_operations_destroy_should_return_false(
     local_reversible_key_operations: LocalReversibleKeyOperations,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     result = local_reversible_key_operations.destroy(valid_organization_id, 1)
     assert result is False
@@ -134,7 +135,7 @@ def test_local_reversible_key_operations_destroy_should_return_false(
 def test_hsm_reversible_key_operations_hmac_should_return_result(
     mock_hmac: MagicMock,
     hsm_reversible_key_operations: HsmReversibleKeyOperations,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     mock_hmac.return_value = b"test_hmac_result"
 
@@ -146,7 +147,7 @@ def test_hsm_reversible_key_operations_hmac_should_return_result(
 
 def test_hsm_reversible_key_operations_hmac_should_generate_keys_when_not_found(
     hsm_reversible_key_operations: HsmReversibleKeyOperations,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     hsm_reversible_key_operations._client.hmac = MagicMock(  # type: ignore
         side_effect=[
@@ -170,7 +171,7 @@ def test_hsm_reversible_key_operations_hmac_should_generate_keys_when_not_found(
 
 def test_hsm_reversible_key_operations_encrypt_should_return_result(
     hsm_reversible_key_operations: HsmReversibleKeyOperations,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     iv = b"1234567890123456"  # 16 bytes
     data = b"test_data"
@@ -187,7 +188,7 @@ def test_hsm_reversible_key_operations_encrypt_should_return_result(
 
 def test_hsm_reversible_key_operations_encrypt_should_generate_keys_when_not_found(
     hsm_reversible_key_operations: HsmReversibleKeyOperations,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     iv = b"1234567890123456"
     data = b"test_data"
@@ -212,7 +213,7 @@ def test_hsm_reversible_key_operations_encrypt_should_generate_keys_when_not_fou
 
 def test_hsm_reversible_key_operations_encrypt_should_raise_when_hsm_unreachable(
     hsm_reversible_key_operations: HsmReversibleKeyOperations,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     iv = b"1234567890123456"
     data = b"test_data"
@@ -227,7 +228,7 @@ def test_hsm_reversible_key_operations_encrypt_should_raise_when_hsm_unreachable
 
 def test_hsm_reversible_key_operations_encrypt_should_raise_when_hsm_error(
     hsm_reversible_key_operations: HsmReversibleKeyOperations,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     iv = b"1234567890123456"
     data = b"test_data"
@@ -242,7 +243,7 @@ def test_hsm_reversible_key_operations_encrypt_should_raise_when_hsm_error(
 
 def test_hsm_reversible_key_operations_decrypt_should_return_result(
     hsm_reversible_key_operations: HsmReversibleKeyOperations,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     iv = b"1234567890123456"
     data = b"encrypted_data"
@@ -259,7 +260,7 @@ def test_hsm_reversible_key_operations_decrypt_should_return_result(
 
 def test_hsm_reversible_key_operations_decrypt_should_raise_when_hsm_unreachable(
     hsm_reversible_key_operations: HsmReversibleKeyOperations,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     iv = b"1234567890123456"
     data = b"encrypted_data"
@@ -274,7 +275,7 @@ def test_hsm_reversible_key_operations_decrypt_should_raise_when_hsm_unreachable
 
 def test_hsm_reversible_key_operations_decrypt_should_raise_when_hsm_error(
     hsm_reversible_key_operations: HsmReversibleKeyOperations,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     iv = b"1234567890123456"
     data = b"encrypted_data"
@@ -289,7 +290,7 @@ def test_hsm_reversible_key_operations_decrypt_should_raise_when_hsm_error(
 
 def test_hsm_reversible_key_operations_destroy_should_call_client_for_both_labels(
     hsm_reversible_key_operations: HsmReversibleKeyOperations,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     hsm_reversible_key_operations._client.destroy_if_present = MagicMock(  # type: ignore
         return_value=True
@@ -302,13 +303,13 @@ def test_hsm_reversible_key_operations_destroy_should_call_client_for_both_label
     # Verify it was called with both labels
     calls = hsm_reversible_key_operations._client.destroy_if_present.call_args_list
     labels = [call[0][0] for call in calls]
-    assert f"oin-{valid_organization_id.value}-rp-v1-aes" in labels
-    assert f"oin-{valid_organization_id.value}-rp-v1-hmac" in labels
+    assert f"oin-{valid_organization_id.identifier}-rp-v1-aes" in labels
+    assert f"oin-{valid_organization_id.identifier}-rp-v1-hmac" in labels
 
 
 def test_hsm_reversible_key_operations_destroy_should_raise_when_hsm_unreachable(
     hsm_reversible_key_operations: HsmReversibleKeyOperations,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     hsm_reversible_key_operations._client.destroy_if_present = MagicMock(  # type: ignore
         side_effect=ConnectionError("Connection failed")
@@ -320,7 +321,7 @@ def test_hsm_reversible_key_operations_destroy_should_raise_when_hsm_unreachable
 
 @pytest.mark.parametrize("organization", SAME_OIN)
 def test_reversible_key_labels_of_an_oin_are_unchanged(
-    organization: OrganizationIdentifier,
+    organization: ExternalId,
 ) -> None:
     # The labels of the HSM keys that exist already
     assert str(ReversibleKeyLabel(organization, 3, "aes")) == f"oin-{OIN}-rp-v3-aes"
@@ -345,7 +346,7 @@ def test_reversible_key_labels_of_other_types_carry_their_type(
 
 @pytest.mark.parametrize("organization", SAME_OIN)
 def test_local_reversible_keys_of_an_oin_are_unchanged(
-    organization: OrganizationIdentifier,
+    organization: ExternalId,
 ) -> None:
     operations = LocalReversibleKeyOperations(MASTER_KEY)
 

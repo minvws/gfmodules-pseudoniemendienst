@@ -33,18 +33,21 @@ but as an emphemeral token to transfer the personal_id to a another recipient.
 The reversible pseudonym follows the Double-HMAC-IV construction of the technical design (PRS-AK-F0XF). It is an
 encryption of the subject
 
-    <personal_id> | oin:<rcpt_org> | <rcpt_scope>
+    <personal_id> | <rcpt_type>:<rcpt_identifier> | <rcpt_scope>
 
 under keys that belong to the recipient organization and a key version. Per (organization, version) two keys exist,
 an AES-256 key and an HMAC key. In production they live in the HSM under the labels
 
-    oin-<oin>-rp-v<version>-aes
-    oin-<oin>-rp-v<version>-hmac
+    <type>-<identifier>-rp-v<version>-aes
+    <type>-<identifier>-rp-v<version>-hmac
 
 and are created on first use. Without an HSM (development only) they are derived from the master key:
 
-    hkdf(master_key, info=b"prs:rp:aes:<oin>:v<version>", length=32)   => <aes_key>
-    hkdf(master_key, info=b"prs:rp:hmac:<oin>:v<version>", length=32)  => <hmac_key>
+    hkdf(master_key, info=b"prs:rp:aes:<org>:v<version>", length=32)   => <aes_key>
+    hkdf(master_key, info=b"prs:rp:hmac:<org>:v<version>", length=32)  => <hmac_key>
+
+    <org> is the bare OIN for an OIN organization (as before external ids) and
+    <type>:<identifier> (e.g. ura:12345678) for the other types.
 
 The design describes one shared "versie_secret"; a PKCS#11 generic secret cannot double as an AES key, so the two
 roles are separate objects (which also resolves open question PRS-VR-P15Y on key reuse).

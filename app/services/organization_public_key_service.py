@@ -23,7 +23,8 @@ from app.exceptions.registration import (
     PublicKeyNotFoundError,
 )
 from app.logging.events import Log
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
+from app.models.identifier_type import IdentifierType
 from app.utils.datetime import now_utc
 
 logger = logging.getLogger(__name__)
@@ -62,7 +63,7 @@ def _key_length(jwk: dict[str, Any]) -> int | None:
     return _CURVE_BITS.get(jwk.get("crv", ""))
 
 
-def _log_rejected(org_id: Oin, key_algorithm: str | None, reason: str) -> None:
+def _log_rejected(org_id: ExternalId, key_algorithm: str | None, reason: str) -> None:
     # PRS-KEY-006
     gflog.emit(
         logger,
@@ -77,7 +78,7 @@ def _log_rejected(org_id: Oin, key_algorithm: str | None, reason: str) -> None:
     )
 
 
-def _log_registered(org_id: Oin, jwk: dict[str, Any]) -> None:
+def _log_registered(org_id: ExternalId, jwk: dict[str, Any]) -> None:
     # PRS-KEY-005. Decryption keys are not numbered; the organisation-supplied
     # kid is the identifier that tells key generations apart.
     gflog.emit(
@@ -94,11 +95,30 @@ def _log_registered(org_id: Oin, jwk: dict[str, Any]) -> None:
     )
 
 
+def _check_organization_claim(payload: dict[str, Any], org_id: ExternalId) -> None:
+    """
+    The payload names the organization the key is registered for: `sub` holds its external id (`<type>:<identifier>`).
+    A bare OIN in `oin`, the claim from before external ids, still names an OIN organization
+    (gfmodules-coordination-private#1202).
+    """
+    if "sub" in payload:
+        try:
+            claimed = ExternalId(payload["sub"])
+        except (TypeError, ValueError) as e:
+            raise InvalidJwsError("Invalid 'sub' in payload") from e
+        if claimed != org_id:
+            raise InvalidJwsError("Unauthorized for supplied `sub`")
+        return
+
+    if org_id.type != IdentifierType.OIN or payload["oin"] != org_id.identifier:
+        raise InvalidJwsError("Unauthorized for supplied `oin`")
+
+
 class OrganizationPublicKeyService:
     def __init__(self, db: Database):
         self.db = db
 
-    def _validate_and_extract(self, raw_jws: str, org_id: Oin) -> JWK:
+    def _validate_and_extract(self, raw_jws: str, org_id: ExternalId) -> JWK:
         """
         Validates the self-signed JWS and returns the public key it carries.
         """
@@ -115,7 +135,7 @@ class OrganizationPublicKeyService:
             _log_rejected(org_id, key_algorithm, e.message)
             raise
 
-    def _extract_verified_key(self, jws: JWS, org_id: Oin) -> JWK:
+    def _extract_verified_key(self, jws: JWS, org_id: ExternalId) -> JWK:
         if "jwk" not in jws.jose_header:
             raise InvalidJwsError("Missing 'jwk' in header")
 
@@ -143,20 +163,19 @@ class OrganizationPublicKeyService:
             raise InvalidJwsError("Unable to decode jws payload") from e
         if "iat" not in payload:
             raise InvalidJwsError("Missing 'iat' in payload")
-        if "oin" not in payload:
-            raise InvalidJwsError("Missing 'oin' in payload")
+        if "sub" not in payload and "oin" not in payload:
+            raise InvalidJwsError("Missing 'sub' in payload")
         if (
             datetime.fromtimestamp(payload["iat"], tz=UTC) + timedelta(hours=1)
             < now_utc()
         ):
             raise InvalidJwsError("JWS expired")
-        if payload["oin"] != org_id.value:
-            raise InvalidJwsError("Unauthorized for supplied `oin`")
+        _check_organization_claim(payload, org_id)
         return jwk
 
     def create(
         self,
-        org_id: Oin,
+        org_id: ExternalId,
         domains: list[str],
         raw_jws: str,
     ) -> dict[str, Any]:
@@ -192,7 +211,7 @@ class OrganizationPublicKeyService:
     def update(
         self,
         id: uuid.UUID,
-        org_id: Oin,
+        org_id: ExternalId,
         domains: list[str],
         raw_jws: str,
     ) -> dict[str, Any]:
@@ -228,14 +247,14 @@ class OrganizationPublicKeyService:
             )
         return entry
 
-    def get_by_org(self, org_id: Oin) -> list[dict[str, Any]]:
+    def get_by_org(self, org_id: ExternalId) -> list[dict[str, Any]]:
         with self.db.get_db_session() as session:
             org_repo = session.get_repository(OrganizationRepository)
             org = org_repo.get_registered(org_id)
             return [pk.to_dict() for pk in org.public_keys]
 
     def get_by_org_and_domain(
-        self, org_id: Oin, domain: str
+        self, org_id: ExternalId, domain: str
     ) -> OrganizationPublicKeyEntity:
         with self.db.get_db_session() as session:
             org_repo = session.get_repository(OrganizationRepository)
@@ -255,7 +274,7 @@ class OrganizationPublicKeyService:
                 raise DomainNotRegisteredError()
             return public_key[0]
 
-    def delete(self, key_id: uuid.UUID, organization_id: Oin) -> None:
+    def delete(self, key_id: uuid.UUID, organization_id: ExternalId) -> None:
         """Deletes the key; raises when it does not exist for the organization."""
         with self.db.get_db_session(commit=True) as session:
             org_repo = session.get_repository(OrganizationRepository)

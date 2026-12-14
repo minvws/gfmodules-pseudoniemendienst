@@ -1,7 +1,7 @@
 """
 Reversible pseudonym, Double-HMAC-IV as in PRS-AK-F0XF:
 
-    subject = "<personal_id>|oin:<recipient oin>|<recipient scope>"
+    subject = "<personal_id>|<recipient type>:<recipient identifier>|<recipient scope>"
     IV      = HMAC(k_hmac, HMAC(k_hmac, subject))[:16]
     ePS     = format(1 byte) || version(2 bytes) || AES-CBC(k_aes, IV, subject) || IV
 
@@ -22,7 +22,7 @@ from app.exceptions.pseudonym import (
     PseudonymOperationError,
     PseudonymVersionDestroyedError,
 )
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 from app.models.personal_id import PersonalId
 from app.services.hsm.client import HSM_UNREACHABLE_ERRORS
 from app.services.hsm_key_version_service import HsmKeyVersionService
@@ -70,7 +70,7 @@ class ReversiblePseudonymService:
     def generate(
         self,
         personal_id: PersonalId,
-        recipient: Oin,
+        recipient: ExternalId,
         recipient_scope: str,
     ) -> ReversiblePseudonym:
         subject = self._subject(personal_id, recipient, recipient_scope)
@@ -98,7 +98,7 @@ class ReversiblePseudonymService:
             value=base64.urlsafe_b64encode(blob).decode("ascii"), version=version
         )
 
-    def reverse(self, value: str, recipient: Oin) -> ReversedPseudonym:
+    def reverse(self, value: str, recipient: ExternalId) -> ReversedPseudonym:
         version, ciphertext, iv = self._unpack(value)
         try:
             return self._reverse(version, ciphertext, iv, recipient)
@@ -107,7 +107,7 @@ class ReversiblePseudonymService:
             raise
 
     def _reverse(
-        self, version: int, ciphertext: bytes, iv: bytes, recipient: Oin
+        self, version: int, ciphertext: bytes, iv: bytes, recipient: ExternalId
     ) -> ReversedPseudonym:
         active = self._key_versions.get_active_version_numbers_by_organization_oin(
             recipient
@@ -165,14 +165,14 @@ class ReversiblePseudonymService:
 
     @staticmethod
     def _subject(
-        personal_id: PersonalId, recipient: Oin, recipient_scope: str
+        personal_id: PersonalId, recipient: ExternalId, recipient_scope: str
     ) -> bytes:
         try:
             return pseudonym_subject(personal_id, recipient, recipient_scope)
         except ValueError as e:
             raise CryptoFailureError() from e
 
-    def _derive_iv(self, recipient: Oin, version: int, subject: bytes) -> bytes:
+    def _derive_iv(self, recipient: ExternalId, version: int, subject: bytes) -> bytes:
         inner = self._keys.hmac(recipient, version, subject)
         outer = self._keys.hmac(recipient, version, inner)
         return outer[:IV_LENGTH]

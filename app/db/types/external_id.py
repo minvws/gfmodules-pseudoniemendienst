@@ -8,8 +8,8 @@ from app.models.external_id import ExternalId
 
 class ExternalIdType(TypeDecorator[ExternalId]):
     """
-    Stores an organization identifier as `<type>:<identifier>`. An Oin or a value bound without a type is an OIN,
-    like the identifiers that were stored before (gfmodules-coordination-private#1218).
+    Stores an organization identifier as `<type>:<identifier>`. Only an ExternalId is bound: a bare value is given its
+    type where the input is received, so nothing below that turns it into an OIN unseen.
     """
 
     impl = String
@@ -19,7 +19,11 @@ class ExternalIdType(TypeDecorator[ExternalId]):
     def process_bind_param(self, value: Any, _dialect: Any) -> str | None:
         if value is None:
             return None
-        return ExternalId.with_oin_fallback(value).value
+        if not isinstance(value, ExternalId):
+            raise TypeError(
+                f"an external id column binds an ExternalId, not {type(value).__name__}"
+            )
+        return value.value
 
     def process_result_value(self, value: Any, _dialect: Any) -> ExternalId | None:
         if value is None:

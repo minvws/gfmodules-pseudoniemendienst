@@ -26,12 +26,12 @@ from app import container
 from app.db.db import Database
 from app.db.models import OrganizationEntity, OrganizationPublicKeyEntity
 from app.db.session import DbSession
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 from app.services.hsm.client import HsmClient
 from app.services.hsm_key_version_service import HsmKeyVersionService
 from app.services.oprf.evaluators import HsmOprfEvaluator
 from app.services.oprf.oprf_service import OprfService
-from tests.conftest import blinded_input, generate_rsa_keypair, oin_of
+from tests.conftest import blinded_input, generate_rsa_keypair
 
 SCOPE = "nvi"
 
@@ -69,12 +69,14 @@ def _decrypt_jwe(jwe_str: str, private_key_pem: str) -> dict[str, Any]:
     return dict(json.loads(token.payload.decode("utf-8")))
 
 
-def _eval(client: TestClient, recipient_id: Oin, valid_headers: dict[str, str]) -> Any:
+def _eval(
+    client: TestClient, recipient_id: ExternalId, valid_headers: dict[str, str]
+) -> Any:
     return client.post(
         "/oprf/eval",
         json={
             "encryptedPersonalId": blinded_input(),
-            "recipientOrganization": "oin:" + recipient_id.value,
+            "recipientOrganization": str(recipient_id),
             "recipientScope": SCOPE,
         },
         headers=valid_headers,
@@ -116,10 +118,10 @@ def test_new_key_version_is_added_to_jwe(
 
     with patch("requests.Session.request", side_effect=_fake_hsm_post):
         # We get a pseudonym back, carrying only version 1.
-        eval_resp = _eval(client, oin_of(persisted_organization_2), valid_headers)
+        eval_resp = _eval(client, persisted_organization_2.external_id, valid_headers)
         assert eval_resp.status_code == 200
         body = _decrypt_jwe(eval_resp.json()["jwe"], private_key)
-        assert body["aud"] == "oin:" + oin_of(persisted_organization_2).value
+        assert body["aud"] == str(persisted_organization_2.external_id)
         assert body["scope"] == SCOPE
         assert body["subject"] == "pseudonym:eval:" + _eval_v("1")
         assert body["extraVersions"] == {}
@@ -129,7 +131,7 @@ def test_new_key_version_is_added_to_jwe(
             "/administration/key-versions",
             headers={
                 **valid_headers,
-                "x-gf-sub": oin_of(persisted_organization_2).value,
+                "x-gf-sub": persisted_organization_2.external_id.identifier,
             },
         )
         assert resp.status_code == 201
@@ -137,7 +139,7 @@ def test_new_key_version_is_added_to_jwe(
 
         # The JWE now carries version 2 as the subject (latest) and
         #    version 1 as an extra version.
-        eval_resp = _eval(client, oin_of(persisted_organization_2), valid_headers)
+        eval_resp = _eval(client, persisted_organization_2.external_id, valid_headers)
         assert eval_resp.status_code == 200
         body = _decrypt_jwe(eval_resp.json()["jwe"], private_key)
         assert body["subject"] == "pseudonym:eval:" + _eval_v("2")

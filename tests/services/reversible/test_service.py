@@ -15,14 +15,13 @@ from app.exceptions.pseudonym import (
     PseudonymOperationError,
     PseudonymVersionDestroyedError,
 )
-from app.models.oin import Oin, RecipientOrganizationOin
+from app.models.external_id import ExternalId, RecipientOrganization
 from app.models.personal_id import PersonalId
 from app.services.reversible.service import (
     ReversiblePseudonym,
     ReversiblePseudonymService,
 )
 from app.utils.datetime import now_utc
-from tests.conftest import oin_of
 
 
 @pytest.fixture
@@ -54,7 +53,7 @@ def test_generate_should_return_pseudonym_hsm(
 
     result = reversible_pseudonym_service.generate(
         personal_id=mock_personal_id,
-        recipient=oin_of(persisted_organization),
+        recipient=persisted_organization.external_id,
         recipient_scope="test_scope",
     )
 
@@ -70,7 +69,7 @@ def test_generate_should_return_pseudonym_local(
 ) -> None:
     result = local_reversible_pseudonym_service.generate(
         personal_id=mock_personal_id,
-        recipient=oin_of(persisted_organization),
+        recipient=persisted_organization.external_id,
         recipient_scope="test_scope",
     )
 
@@ -106,7 +105,7 @@ def test_generate_should_return_expected_pseudonym_hsm(
     # Get actual result
     actual = reversible_pseudonym_service.generate(
         personal_id=mock_personal_id,
-        recipient=oin_of(persisted_organization),
+        recipient=persisted_organization.external_id,
         recipient_scope="test_scope",
     )
 
@@ -122,7 +121,7 @@ def test_generate_should_return_expected_pseudonym_local(
     # Generate a pseudonym
     actual = local_reversible_pseudonym_service.generate(
         personal_id=mock_personal_id,
-        recipient=oin_of(persisted_organization),
+        recipient=persisted_organization.external_id,
         recipient_scope="test_scope",
     )
 
@@ -133,7 +132,7 @@ def test_generate_should_return_expected_pseudonym_local(
 
     # Verify it can be reversed (to ensure it's valid)
     reversed_ = local_reversible_pseudonym_service.reverse(
-        actual.value, oin_of(persisted_organization)
+        actual.value, persisted_organization.external_id
     )
     assert reversed_.personal_id == mock_personal_id
     assert reversed_.recipient_scope == "test_scope"
@@ -152,7 +151,7 @@ def test_reverse_should_return_reversed_pseudonym_hsm(
     value = base64.urlsafe_b64encode(blob).decode("ascii")
 
     # Create the expected subject that will be decrypted
-    subject = f"{mock_personal_id.as_str()}|oin:{oin_of(persisted_organization).value}|test_scope"
+    subject = f"{mock_personal_id.as_str()}|oin:{persisted_organization.external_id.identifier}|test_scope"
 
     # Mock the service methods
     reversible_pseudonym_service._keys.decrypt = MagicMock(  # type: ignore
@@ -162,12 +161,12 @@ def test_reverse_should_return_reversed_pseudonym_hsm(
         return_value=iv  # IV should match what was used in the blob
     )
 
-    result = reversible_pseudonym_service.reverse(value, oin_of(persisted_organization))
+    result = reversible_pseudonym_service.reverse(
+        value, persisted_organization.external_id
+    )
 
     assert result.personal_id == mock_personal_id
-    assert (
-        result.recipient_organization == f"oin:{oin_of(persisted_organization).value}"
-    )
+    assert result.recipient_organization == str(persisted_organization.external_id)
     assert result.recipient_scope == "test_scope"
     assert result.version == 1
 
@@ -180,19 +179,17 @@ def test_reverse_should_return_reversed_pseudonym_local(
     # Generate a pseudonym
     pseudonym = local_reversible_pseudonym_service.generate(
         mock_personal_id,
-        oin_of(persisted_organization),
+        persisted_organization.external_id,
         "test_scope",
     )
 
     # Reverse it
     result = local_reversible_pseudonym_service.reverse(
-        pseudonym.value, oin_of(persisted_organization)
+        pseudonym.value, persisted_organization.external_id
     )
 
     assert result.personal_id == mock_personal_id
-    assert (
-        result.recipient_organization == f"oin:{oin_of(persisted_organization).value}"
-    )
+    assert result.recipient_organization == str(persisted_organization.external_id)
     assert result.recipient_scope == "test_scope"
     assert result.version == pseudonym.version
 
@@ -203,7 +200,7 @@ def test_reverse_should_raise_when_invalid_base64_hsm(
 ) -> None:
     with pytest.raises(InvalidPseudonymError) as exc_info:
         reversible_pseudonym_service.reverse(
-            "not-valid-base64!!!", oin_of(persisted_organization)
+            "not-valid-base64!!!", persisted_organization.external_id
         )
 
     assert exc_info.value.error_type == PseudonymErrorType.INVALID_PSEUDONYM
@@ -217,12 +214,12 @@ def test_pseudonym_is_deterministic_local(
     """Tests that the same input produces the same pseudonym."""
     first = local_reversible_pseudonym_service.generate(
         mock_personal_id,
-        oin_of(persisted_organization),
+        persisted_organization.external_id,
         "test_scope",
     )
     second = local_reversible_pseudonym_service.generate(
         mock_personal_id,
-        oin_of(persisted_organization),
+        persisted_organization.external_id,
         "test_scope",
     )
 
@@ -239,7 +236,7 @@ def test_pseudonym_changes_with_input_scope_organization_and_version_local(
     # Base pseudonym
     base = local_reversible_pseudonym_service.generate(
         mock_personal_id,
-        oin_of(persisted_organization),
+        persisted_organization.external_id,
         "test_scope",
     ).value
 
@@ -248,7 +245,7 @@ def test_pseudonym_changes_with_input_scope_organization_and_version_local(
     assert (
         local_reversible_pseudonym_service.generate(
             different_pid,
-            oin_of(persisted_organization),
+            persisted_organization.external_id,
             "test_scope",
         ).value
         != base
@@ -258,7 +255,7 @@ def test_pseudonym_changes_with_input_scope_organization_and_version_local(
     assert (
         local_reversible_pseudonym_service.generate(
             mock_personal_id,
-            oin_of(persisted_organization),
+            persisted_organization.external_id,
             "other_scope",
         ).value
         != base
@@ -266,7 +263,7 @@ def test_pseudonym_changes_with_input_scope_organization_and_version_local(
 
     # Different organization (create a new one)
     other_org = OrganizationEntity(
-        external_id=Oin("00000099000000009000"),
+        external_id=ExternalId("oin:00000099000000009000"),
         name="other org",
         receive_personal_id_types=[],
         request_personal_id_types=[],
@@ -278,7 +275,7 @@ def test_pseudonym_changes_with_input_scope_organization_and_version_local(
     assert (
         local_reversible_pseudonym_service.generate(
             mock_personal_id,
-            oin_of(other_org),
+            other_org.external_id,
             "test_scope",
         ).value
         != base
@@ -303,7 +300,7 @@ def test_reverse_should_raise_when_version_does_not_exists_or_destroyed_hsm(
     value = base64.urlsafe_b64encode(blob).decode("ascii")
 
     with pytest.raises(PseudonymVersionDestroyedError) as exc_info:
-        reversible_pseudonym_service.reverse(value, oin_of(persisted_organization))
+        reversible_pseudonym_service.reverse(value, persisted_organization.external_id)
 
     assert exc_info.value.error_type == PseudonymErrorType.VERSION_DESTROYED
 
@@ -319,7 +316,7 @@ def test_reverse_should_raise_when_version_does_not_exists_or_destroyed_local(
 
     # Generate a pseudonym with version 1 (active)
     pseudonym = local_reversible_pseudonym_service.generate(
-        mock_personal_id, oin_of(persisted_organization), "test_scope"
+        mock_personal_id, persisted_organization.external_id, "test_scope"
     )
     assert pseudonym.version == 1  # Ensure version 1 is used
 
@@ -329,7 +326,7 @@ def test_reverse_should_raise_when_version_does_not_exists_or_destroyed_local(
 
     # Verify that version 1 is no longer active
     active_versions = local_reversible_pseudonym_service._key_versions.get_active_version_numbers_by_organization_oin(
-        oin_of(persisted_organization)
+        persisted_organization.external_id
     )
     assert 1 not in active_versions  # Ensure version 1 is not active
 
@@ -343,7 +340,7 @@ def test_reverse_should_raise_when_version_does_not_exists_or_destroyed_local(
     # Reversing should fail without calling decrypt
     with pytest.raises(PseudonymVersionDestroyedError):
         local_reversible_pseudonym_service.reverse(
-            pseudonym.value, oin_of(persisted_organization)
+            pseudonym.value, persisted_organization.external_id
         )
     mock_decrypt.assert_not_called()  # Decrypt should NOT have been called
 
@@ -365,7 +362,7 @@ def test_reverse_should_raise_when_hsm_unreachable(
     )
 
     with pytest.raises(HsmUnreachableError) as exc_info:
-        reversible_pseudonym_service.reverse(value, oin_of(persisted_organization))
+        reversible_pseudonym_service.reverse(value, persisted_organization.external_id)
 
     assert exc_info.value.error_type == PseudonymErrorType.HSM_UNREACHABLE
 
@@ -387,7 +384,7 @@ def test_reverse_should_raise_when_invalid_pseudonym_decryption_failed_hsm(
     )
 
     with pytest.raises(InvalidPseudonymError) as exc_info:
-        reversible_pseudonym_service.reverse(value, oin_of(persisted_organization))
+        reversible_pseudonym_service.reverse(value, persisted_organization.external_id)
 
     assert exc_info.value.error_type == PseudonymErrorType.INVALID_PSEUDONYM
 
@@ -410,7 +407,7 @@ def test_reverse_does_the_same_hsm_work_for_bad_padding_as_for_iv_mismatch_hsm(
         side_effect=ValueError("Invalid padding")
     )
     with pytest.raises(InvalidPseudonymError) as bad_padding:
-        reversible_pseudonym_service.reverse(value, oin_of(persisted_organization))
+        reversible_pseudonym_service.reverse(value, persisted_organization.external_id)
     bad_padding_calls = hmac_mock.call_count
 
     hmac_mock.reset_mock()
@@ -418,7 +415,7 @@ def test_reverse_does_the_same_hsm_work_for_bad_padding_as_for_iv_mismatch_hsm(
         return_value=b"valid padding, wrong iv"
     )
     with pytest.raises(InvalidPseudonymError) as iv_mismatch:
-        reversible_pseudonym_service.reverse(value, oin_of(persisted_organization))
+        reversible_pseudonym_service.reverse(value, persisted_organization.external_id)
 
     assert bad_padding_calls == hmac_mock.call_count == 2
     assert bad_padding.value.error_type == iv_mismatch.value.error_type
@@ -438,7 +435,7 @@ def test_reverse_should_raise_when_iv_mismatch_hsm(
     value = base64.urlsafe_b64encode(blob).decode("ascii")
 
     # Create the subject that will be decrypted
-    subject = f"{mock_personal_id.as_str()}|oin:{oin_of(persisted_organization).value}|test_scope"
+    subject = f"{mock_personal_id.as_str()}|oin:{persisted_organization.external_id.identifier}|test_scope"
 
     # Mock decrypt to return subject
     reversible_pseudonym_service._keys.decrypt = MagicMock(  # type: ignore
@@ -450,7 +447,7 @@ def test_reverse_should_raise_when_iv_mismatch_hsm(
     )
 
     with pytest.raises(InvalidPseudonymError) as exc_info:
-        reversible_pseudonym_service.reverse(value, oin_of(persisted_organization))
+        reversible_pseudonym_service.reverse(value, persisted_organization.external_id)
 
     assert exc_info.value.error_type == PseudonymErrorType.INVALID_PSEUDONYM
 
@@ -462,16 +459,14 @@ def test_reverse_should_raise_when_wrong_organization_hsm(
     ciphertext: bytes,
     iv: bytes,
     mock_personal_id: PersonalId,
-    valid_organization_id_2: Oin,
+    valid_organization_id_2: ExternalId,
 ) -> None:
     # Create a valid blob
     blob = bytes([1]) + version.to_bytes(2, "big") + ciphertext + iv
     value = base64.urlsafe_b64encode(blob).decode("ascii")
 
     # Create a subject with a DIFFERENT organization
-    subject = (
-        f"{mock_personal_id.as_str()}|oin:{valid_organization_id_2.value}|test_scope"
-    )
+    subject = f"{mock_personal_id.as_str()}|oin:{valid_organization_id_2.identifier}|test_scope"
 
     # Mock decrypt to return subject with different org
     reversible_pseudonym_service._keys.decrypt = MagicMock(  # type: ignore
@@ -483,7 +478,7 @@ def test_reverse_should_raise_when_wrong_organization_hsm(
     )
 
     with pytest.raises(InvalidPseudonymError) as exc_info:
-        reversible_pseudonym_service.reverse(value, oin_of(persisted_organization))
+        reversible_pseudonym_service.reverse(value, persisted_organization.external_id)
 
     assert exc_info.value.error_type == PseudonymErrorType.INVALID_PSEUDONYM
 
@@ -493,16 +488,16 @@ def test_recipient_with_prefix_gives_the_same_pseudonym_local(
     mock_personal_id: PersonalId,
     persisted_organization: OrganizationEntity,
 ) -> None:
-    """Tests that RecipientOrganizationOin (with oin: prefix) gives the same pseudonym as Oin."""
-    # Generate with Oin
+    """Tests that RecipientOrganization (with oin: prefix) gives the same pseudonym as ExternalId."""
+    # Generate with ExternalId
     with_oin = local_reversible_pseudonym_service.generate(
         mock_personal_id,
-        oin_of(persisted_organization),
+        persisted_organization.external_id,
         "test_scope",
     )
 
-    # Generate with RecipientOrganizationOin (prefixed)
-    prefixed = RecipientOrganizationOin(f"oin:{oin_of(persisted_organization).value}")
+    # Generate with RecipientOrganization (prefixed)
+    prefixed = RecipientOrganization(str(persisted_organization.external_id))
     with_prefixed = local_reversible_pseudonym_service.generate(
         mock_personal_id,
         prefixed,
@@ -522,7 +517,7 @@ def test_latest_active_version_is_used_and_older_ones_still_reverse_local(
     """Tests that the latest active version is used for generation, but older versions can still be reversed."""
     # Generate with version 1 (only active version)
     old = local_reversible_pseudonym_service.generate(
-        mock_personal_id, oin_of(persisted_organization), "test_scope"
+        mock_personal_id, persisted_organization.external_id, "test_scope"
     )
 
     # Add version 2 for the organization
@@ -532,7 +527,7 @@ def test_latest_active_version_is_used_and_older_ones_still_reverse_local(
 
     # Generate with version 2 (now the latest active version)
     new = local_reversible_pseudonym_service.generate(
-        mock_personal_id, oin_of(persisted_organization), "test_scope"
+        mock_personal_id, persisted_organization.external_id, "test_scope"
     )
 
     # New pseudonym should use version 2
@@ -541,7 +536,7 @@ def test_latest_active_version_is_used_and_older_ones_still_reverse_local(
 
     # Old pseudonym (version 1) should still reverse correctly
     reversed_old = local_reversible_pseudonym_service.reverse(
-        old.value, oin_of(persisted_organization)
+        old.value, persisted_organization.external_id
     )
     assert reversed_old.personal_id == mock_personal_id
     assert reversed_old.version == 1
@@ -551,7 +546,7 @@ def test_without_active_version_generation_fails_local(
     local_reversible_pseudonym_service: ReversiblePseudonymService,
     mock_personal_id: PersonalId,
     db_session: DbSession,
-    valid_organization_id_2: Oin,
+    valid_organization_id_2: ExternalId,
 ) -> None:
     """Tests that generation fails if the organization has no active key versions."""
     from app.db.models.organization import OrganizationEntity
@@ -570,7 +565,7 @@ def test_without_active_version_generation_fails_local(
     # Generation should fail
     with pytest.raises(PseudonymOperationError) as exc_info:
         local_reversible_pseudonym_service.generate(
-            mock_personal_id, oin_of(org), "test_scope"
+            mock_personal_id, org.external_id, "test_scope"
         )
     assert exc_info.value.error_type == "no_active_key_version"
 
@@ -584,7 +579,7 @@ def test_reverse_for_another_organization_fails_local(
     """Tests that reversing a pseudonym for the wrong organization fails."""
     # Create a second organization
     other_org = OrganizationEntity(
-        external_id=Oin("00000099000000003000"),
+        external_id=ExternalId("oin:00000099000000003000"),
         name="other org",
         receive_personal_id_types=[],
         request_personal_id_types=[],
@@ -596,13 +591,15 @@ def test_reverse_for_another_organization_fails_local(
     # Generate a pseudonym for persisted_organization
     pseudonym = local_reversible_pseudonym_service.generate(
         mock_personal_id,
-        oin_of(persisted_organization),
+        persisted_organization.external_id,
         "test_scope",
     )
 
     # Try to reverse it for the other organization
     with pytest.raises(PseudonymOperationError) as exc_info:
-        local_reversible_pseudonym_service.reverse(pseudonym.value, oin_of(other_org))
+        local_reversible_pseudonym_service.reverse(
+            pseudonym.value, other_org.external_id
+        )
     assert exc_info.value.error_type == "invalid_pseudonym"
 
 
@@ -614,7 +611,7 @@ def test_tampered_pseudonym_is_rejected_local(
     """Tests that a tampered pseudonym is rejected."""
     # Generate a valid pseudonym
     pseudonym = local_reversible_pseudonym_service.generate(
-        mock_personal_id, oin_of(persisted_organization), "test_scope"
+        mock_personal_id, persisted_organization.external_id, "test_scope"
     )
 
     # Tamper with the pseudonym by flipping a bit in the ciphertext
@@ -627,7 +624,7 @@ def test_tampered_pseudonym_is_rejected_local(
     # Reversing should fail with InvalidPseudonymError
     with pytest.raises(InvalidPseudonymError):
         local_reversible_pseudonym_service.reverse(
-            tampered_value, oin_of(persisted_organization)
+            tampered_value, persisted_organization.external_id
         )
 
 
@@ -638,7 +635,7 @@ def test_reverse_should_raise_when_invalid_base64_local(
     """Tests that reversing a pseudonym with invalid base64 fails."""
     with pytest.raises(InvalidPseudonymError):
         local_reversible_pseudonym_service.reverse(
-            "not-valid-base64!!!", oin_of(persisted_organization)
+            "not-valid-base64!!!", persisted_organization.external_id
         )
 
 
@@ -654,7 +651,7 @@ def test_reverse_with_invalid_format_fails_local(
     # Reversing should fail with InvalidPseudonymError
     with pytest.raises(InvalidPseudonymError):
         local_reversible_pseudonym_service.reverse(
-            invalid_value, oin_of(persisted_organization)
+            invalid_value, persisted_organization.external_id
         )
 
 
@@ -670,7 +667,7 @@ def test_reverse_with_too_short_pseudonym_fails_local(
     # Reversing should fail with InvalidPseudonymError
     with pytest.raises(InvalidPseudonymError):
         local_reversible_pseudonym_service.reverse(
-            too_short_value, oin_of(persisted_organization)
+            too_short_value, persisted_organization.external_id
         )
 
 
@@ -682,19 +679,16 @@ def test_roundtrip_local(
     """Tests that generating and reversing a pseudonym returns the original data."""
     pseudonym = local_reversible_pseudonym_service.generate(
         mock_personal_id,
-        oin_of(persisted_organization),
+        persisted_organization.external_id,
         "test_scope",
     )
 
     reversed_ = local_reversible_pseudonym_service.reverse(
-        pseudonym.value, oin_of(persisted_organization)
+        pseudonym.value, persisted_organization.external_id
     )
 
     assert reversed_.personal_id == mock_personal_id
-    assert (
-        reversed_.recipient_organization
-        == f"oin:{oin_of(persisted_organization).value}"
-    )
+    assert reversed_.recipient_organization == str(persisted_organization.external_id)
     assert reversed_.recipient_scope == "test_scope"
     assert reversed_.version == pseudonym.version
 
@@ -708,7 +702,7 @@ def test_scope_with_separator_is_refused_local(
     with pytest.raises(PseudonymOperationError):
         local_reversible_pseudonym_service.generate(
             mock_personal_id,
-            oin_of(persisted_organization),
+            persisted_organization.external_id,
             "a|b",  # Scope with separator
         )
 
@@ -732,5 +726,5 @@ def test_malformed_pseudonym_is_rejected_local(
     """Tests that malformed pseudonyms are rejected."""
     with pytest.raises(InvalidPseudonymError):
         local_reversible_pseudonym_service.reverse(
-            value, oin_of(persisted_organization)
+            value, persisted_organization.external_id
         )

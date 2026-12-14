@@ -26,12 +26,12 @@ from app.exceptions.pseudonym import (
 )
 from app.exceptions.registration import DomainNotRegisteredError
 from app.logging.events import Log
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 from app.services.authorization_service import AuthorizationService
 from app.services.oprf.evaluators import LocalOprfEvaluator
 from app.services.oprf.oprf_service import OprfEvalResult, OprfService
 from app.services.organization_public_key_service import OrganizationPublicKeyService
-from tests.conftest import oin_of, setup_org_and_key
+from tests.conftest import setup_org_and_key
 
 
 @dataclass(frozen=True)
@@ -106,7 +106,7 @@ def oprf_context(
     persisted_organization: OrganizationEntity,
     organization_public_key_service: OrganizationPublicKeyService,
 ) -> OprfIntegrationContext:
-    recipient_organization = f"oin:{oin_of(persisted_organization).value}"
+    recipient_organization = str(persisted_organization.external_id)
     recipient_scope = "nvi"
     personal_identifier = {
         "landCode": "NL",
@@ -176,8 +176,8 @@ def test_oprf_eval_success_emits_audit_event(
     client: TestClient,
     oprf_context: OprfIntegrationContext,
     valid_headers: dict[str, str],
-    valid_organization_id: Oin,
-    valid_client_organization_id: Oin,
+    valid_organization_id: ExternalId,
+    valid_client_organization_id: ExternalId,
     app: FastAPI,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -225,11 +225,11 @@ def test_oprf_eval_success_emits_audit_event(
     record = events[0]
     assert record.levelno == logging.INFO
     assert (
-        record.acting_organization_identifier == valid_client_organization_id.value  # type: ignore
+        record.acting_organization_identifier == str(valid_client_organization_id)  # type: ignore
     )
     assert (
         record.represented_organization_identifier  # type: ignore
-        == valid_organization_id.value
+        == str(valid_organization_id)
     )
     assert (
         record.recipient_organization_identifier  # type: ignore
@@ -256,7 +256,7 @@ def test_oprf_eval_during_grace_logs_the_previous_secret_version(
     client: TestClient,
     oprf_context: OprfIntegrationContext,
     valid_headers: dict[str, str],
-    valid_client_organization_id: Oin,
+    valid_client_organization_id: ExternalId,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     class GraceOprfService:
@@ -288,9 +288,8 @@ def test_oprf_eval_during_grace_logs_the_previous_secret_version(
     assert entry.message["previous_oprf_secret_version"] == 1
     assert entry.message["oprf_secret_version"] == 2
     assert entry.message["recipient_pubkey_id"]
-    assert (
-        entry.message["acting_organization_identifier"]
-        == valid_client_organization_id.value
+    assert entry.message["acting_organization_identifier"] == str(
+        valid_client_organization_id
     )
     assert (
         entry.message["recipient_organization_identifier"]
@@ -302,7 +301,7 @@ def test_oprf_eval_unknown_scope_emits_refused_event(
     client: TestClient,
     oprf_context: OprfIntegrationContext,
     valid_headers: dict[str, str],
-    valid_client_organization_id: Oin,
+    valid_client_organization_id: ExternalId,
     app: FastAPI,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -332,9 +331,8 @@ def test_oprf_eval_unknown_scope_emits_refused_event(
     assert len(events) == 1
     entry = events[0]
     assert entry.record.levelno == logging.WARNING
-    assert (
-        entry.message["acting_organization_identifier"]
-        == valid_client_organization_id.value
+    assert entry.message["acting_organization_identifier"] == str(
+        valid_client_organization_id
     )
     assert (
         entry.message["recipient_organization_identifier"]
@@ -379,7 +377,7 @@ def test_oprf_eval_unknown_recipient_emits_refused_event(
         "/oprf/eval",
         json={
             "encryptedPersonalId": "Zm9v",  # Fake blinded input
-            "recipientOrganization": f"oin:{oin_of(persisted_organization).value}",
+            "recipientOrganization": str(persisted_organization.external_id),
             "recipientScope": "nvi",
         },
         headers=valid_headers,
@@ -391,7 +389,7 @@ def test_oprf_eval_unknown_recipient_emits_refused_event(
     assert len(events) == 1
     assert (
         events[0].recipient_organization_identifier  # type: ignore
-        == f"oin:{oin_of(persisted_organization).value}"
+        == str(persisted_organization.external_id)
     )
     assert not [r for r in handler.records if getattr(r, "event_id", None) == "210400"]
 
@@ -441,7 +439,7 @@ def test_oprf_eval_failure_emits_failed_event_with_error_type(
     client: TestClient,
     oprf_context: OprfIntegrationContext,
     valid_headers: dict[str, str],
-    valid_client_organization_id: Oin,
+    valid_client_organization_id: ExternalId,
     app: FastAPI,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -485,7 +483,7 @@ def test_oprf_eval_failure_emits_failed_event_with_error_type(
     record = events[0]
     assert record.levelno == logging.ERROR
     assert record.error_type == "invalid_blinded_input"  # type: ignore
-    assert record.acting_organization_identifier == valid_client_organization_id.value  # type: ignore
+    assert record.acting_organization_identifier == str(valid_client_organization_id)  # type: ignore[attr-defined]
     assert (
         record.recipient_organization_identifier  # type: ignore
         == oprf_context.recipient_organization
@@ -533,7 +531,7 @@ def test_unreachable_hsm_answers_503_and_is_audited(
     client: TestClient,
     oprf_context: OprfIntegrationContext,
     valid_headers: dict[str, str],
-    valid_client_organization_id: Oin,
+    valid_client_organization_id: ExternalId,
     app: FastAPI,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -7,9 +7,8 @@ from app.exceptions.access import (
     OrganizationNotRegisteredError,
     RecipientNotFoundError,
 )
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 from app.services.authorization_service import AuthorizationService
-from tests.conftest import oin_of
 
 
 def test_validate_allowed_to_request_should_succeed(
@@ -17,13 +16,13 @@ def test_validate_allowed_to_request_should_succeed(
     persisted_organization: OrganizationEntity,
 ) -> None:
     authorization_service.validate_allowed_to_request(
-        oin_of(persisted_organization), PersonalIdType.OPRF
+        persisted_organization.external_id, PersonalIdType.OPRF
     )
 
 
 def test_validate_allowed_to_request_should_raise_when_org_not_registered(
     authorization_service: AuthorizationService,
-    valid_organization_id_2: Oin,
+    valid_organization_id_2: ExternalId,
 ) -> None:
     with pytest.raises(OrganizationNotRegisteredError):
         authorization_service.validate_allowed_to_request(
@@ -42,7 +41,7 @@ def test_validate_allowed_to_request_should_raise_when_not_allowed(
 ) -> None:
     with pytest.raises(NotAllowedToRequestError):
         authorization_service.validate_allowed_to_request(
-            oin_of(persisted_organization), personal_id_type
+            persisted_organization.external_id, personal_id_type
         )
 
 
@@ -51,13 +50,13 @@ def test_validate_allowed_to_receive_should_succeed(
     persisted_organization: OrganizationEntity,
 ) -> None:
     authorization_service.validate_allowed_to_receive(
-        oin_of(persisted_organization), PersonalIdType.OPRF
+        persisted_organization.external_id, PersonalIdType.OPRF
     )
 
 
 def test_validate_allowed_to_receive_should_raise_when_org_not_found(
     authorization_service: AuthorizationService,
-    valid_organization_id_2: Oin,
+    valid_organization_id_2: ExternalId,
 ) -> None:
     with pytest.raises(RecipientNotFoundError):
         authorization_service.validate_allowed_to_receive(
@@ -76,5 +75,5 @@ def test_validate_allowed_to_receive_should_raise_when_not_allowed(
 ) -> None:
     with pytest.raises(RecipientNotFoundError):
         authorization_service.validate_allowed_to_receive(
-            oin_of(persisted_organization), personal_id_type
+            persisted_organization.external_id, personal_id_type
         )

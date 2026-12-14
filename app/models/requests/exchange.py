@@ -1,6 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.models.oin import RecipientOrganizationOin
+from app.models.external_id import RecipientOrganization
 
 REVERSIBLE_PSEUDONYM_PREFIX = "pseudonym:reversible:"
 EXAMPLE_RECIPIENT_ORGANIZATION = "oin:00000099000000001000"
@@ -9,7 +9,7 @@ EXAMPLE_RECIPIENT_ORGANIZATION = "oin:00000099000000001000"
 class PseudonymExchangeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    recipientOrganization: RecipientOrganizationOin
+    recipientOrganization: RecipientOrganization
     recipientScope: str = Field(
         ...,
         min_length=1,

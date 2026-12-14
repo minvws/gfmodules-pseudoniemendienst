@@ -1,21 +1,24 @@
 """
 The subject both the reversible and the irreversible pseudonym are computed over:
 
-    subject = "<personal_id>|oin:<recipient oin>|<recipient scope>"
+    subject = "<personal_id>|<recipient type>:<recipient identifier>|<recipient scope>"
+
+For an OIN recipient this is "<personal_id>|oin:<OIN>|<recipient scope>", as before the external ids
+(gfmodules-coordination-private#1202), so its pseudonyms do not change.
 """
 
-from app.models.oin import RECIPIENT_ORGANIZATION_PREFIX, Oin
+from app.models.external_id import ExternalId
 from app.models.personal_id import PersonalId
 
 DELIMITER = "|"
 
 
-def recipient_organization(recipient: Oin) -> str:
-    return RECIPIENT_ORGANIZATION_PREFIX + recipient.value
+def recipient_organization(recipient: ExternalId) -> str:
+    return recipient.value
 
 
 def pseudonym_subject(
-    personal_id: PersonalId, recipient: Oin, recipient_scope: str
+    personal_id: PersonalId, recipient: ExternalId, recipient_scope: str
 ) -> bytes:
     """Raises ValueError if the scope contains the delimiter, which would break
     splitting the subject."""

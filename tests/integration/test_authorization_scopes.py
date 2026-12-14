@@ -15,16 +15,16 @@ from app.db.models.organization import OrganizationEntity
 from app.db.session import DbSession
 from app.enums.personal_id_type import PersonalIdType
 from app.models.auth.data import AuthorizationScope
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 from app.models.personal_id import PersonalId
 from app.services.organization_public_key_service import OrganizationPublicKeyService
-from tests.conftest import oin_of, personal_id_types, setup_org_and_key
+from tests.conftest import personal_id_types, setup_org_and_key
 
 
 def test_missing_scope_header_is_rejected(
     client: TestClient,
     valid_headers: dict[str, str],
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     """Tests that a request without the x-gf-scope header is rejected with 403."""
     # Remove the x-gf-scope header
@@ -33,7 +33,7 @@ def test_missing_scope_header_is_rejected(
     # Use test_oin for the recipientOrganization
     oprf_body = {
         "encryptedPersonalId": "Zm9v",
-        "recipientOrganization": f"oin:{valid_organization_id.value}",
+        "recipientOrganization": str(valid_organization_id),
         "recipientScope": "nvi",
     }
 
@@ -46,13 +46,13 @@ def test_missing_scope_header_is_rejected(
 def test_empty_scope_header_is_rejected(
     client: TestClient,
     valid_headers: dict[str, str],
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
     value: str,
 ) -> None:
     """Tests that a request with an empty or whitespace-only x-gf-scope header is rejected with 403."""
     oprf_body = {
         "encryptedPersonalId": "Zm9v",
-        "recipientOrganization": f"oin:{valid_organization_id.value}",
+        "recipientOrganization": str(valid_organization_id),
         "recipientScope": "nvi",
     }
 
@@ -77,13 +77,13 @@ def test_empty_scope_header_is_rejected(
 def test_scope_header_without_a_known_scope_is_rejected(
     client: TestClient,
     valid_headers: dict[str, str],
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
     value: str,
 ) -> None:
     """Tests that a request with a scope header containing unknown scopes is rejected with 403."""
     oprf_body = {
         "encryptedPersonalId": "Zm9v",
-        "recipientOrganization": f"oin:{valid_organization_id.value}",
+        "recipientOrganization": str(valid_organization_id),
         "recipientScope": "nvi",
     }
     headers = {**valid_headers, "x-gf-scope": value}
@@ -105,14 +105,14 @@ def test_scope_header_without_a_known_scope_is_rejected(
 def test_unknown_scopes_are_ignored_alongside_a_known_one(
     client: TestClient,
     valid_headers: dict[str, str],
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
     persisted_organization: OrganizationEntity,
     value: str,
 ) -> None:
     """Tests that unknown scopes are ignored if a known scope is also present."""
     oprf_body = {
         "encryptedPersonalId": "Zm9v",
-        "recipientOrganization": f"oin:{valid_organization_id.value}",
+        "recipientOrganization": str(valid_organization_id),
         "recipientScope": "nvi",
     }
     headers = {**valid_headers, "x-gf-scope": value}
@@ -126,7 +126,7 @@ def test_unknown_scopes_are_ignored_alongside_a_known_one(
 def test_scope_header_accepts_extra_whitespace(
     client: TestClient,
     valid_headers: dict[str, str],
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
     persisted_organization: OrganizationEntity,
 ) -> None:
     """Tests that the x-gf-scope header accepts extra whitespace."""
@@ -137,7 +137,7 @@ def test_scope_header_accepts_extra_whitespace(
 
     oprf_body = {
         "encryptedPersonalId": "Zm9v",
-        "recipientOrganization": f"oin:{valid_organization_id.value}",
+        "recipientOrganization": str(valid_organization_id),
         "recipientScope": "nvi",
     }
 
@@ -155,7 +155,7 @@ def test_oprf_eval_requires_the_oprf_scope(
 
     oprf_body = {
         "encryptedPersonalId": "Zm9v",
-        "recipientOrganization": f"oin:{oin_of(persisted_organization).value}",
+        "recipientOrganization": str(persisted_organization.external_id),
         "recipientScope": "nvi",
     }
 
@@ -243,7 +243,7 @@ def test_exchange_routes_require_authentication(
         [PersonalIdType.REVERSIBLE_PSEUDONYM, PersonalIdType.IRREVERSIBLE_PSEUDONYM],
     )
     test_org = OrganizationEntity(
-        external_id=Oin("00000099000000003000"),  # Unique OIN
+        external_id=ExternalId("oin:00000099000000003000"),  # Unique OIN
         name="test_org_exchange",
         receive_personal_id_types=list(id_types),
         request_personal_id_types=list(id_types),
@@ -257,13 +257,13 @@ def test_exchange_routes_require_authentication(
     # Update headers to use the new org as the caller
     test_headers = {
         **valid_headers,
-        "x-gf-sub": str(oin_of(test_org).value),
-        "x-gf-act-sub": str(oin_of(test_org).value),
+        "x-gf-sub": str(test_org.external_id.identifier),
+        "x-gf-act-sub": str(test_org.external_id.identifier),
     }
 
     body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{oin_of(test_org).value}",
+        "recipientOrganization": str(test_org.external_id),
         "recipientScope": "nvi",
     }
 
@@ -291,7 +291,7 @@ def test_exchange_reversible_pseudonym_requires_the_pseudonym_scope(
 
     reversible_pseudonym_body = {
         "personalId": mock_personal_id.as_dict(),
-        "recipientOrganization": f"oin:{oin_of(persisted_organization).value}",
+        "recipientOrganization": str(persisted_organization.external_id),
         "recipientScope": "nvi",
     }
 

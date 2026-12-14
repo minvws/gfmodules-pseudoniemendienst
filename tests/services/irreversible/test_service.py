@@ -16,7 +16,7 @@ from app.exceptions.pseudonym import (
     HsmUnreachableError,
     NoActiveKeyVersionError,
 )
-from app.models.oin import Oin, RecipientOrganizationOin
+from app.models.external_id import ExternalId, RecipientOrganization
 from app.models.personal_id import PersonalId
 from app.services.hsm_key_version_service import HsmKeyVersionService
 from app.services.irreversible.keys import LocalIrreversibleKeyOperations
@@ -28,7 +28,6 @@ from app.services.irreversible.service import (
 from app.services.pseudonym_subject import pseudonym_subject
 from app.services.reversible.keys import LocalReversibleKeyOperations
 from app.utils.datetime import now_utc
-from tests.conftest import oin_of
 
 
 def test_generate_should_return_pseudonym_with_versions(
@@ -42,7 +41,7 @@ def test_generate_should_return_pseudonym_with_versions(
 
     result = irreversible_pseudonym_service.generate(
         personal_id=mock_personal_id,
-        recipient=oin_of(persisted_organization),
+        recipient=persisted_organization.external_id,
         recipient_scope="test_scope",
     )
 
@@ -74,7 +73,7 @@ def test_generate_should_return_expected_pseudonym(
     # Get actual result
     actual = irreversible_pseudonym_service.generate(
         personal_id=mock_personal_id,
-        recipient=oin_of(persisted_organization),
+        recipient=persisted_organization.external_id,
         recipient_scope="test_scope",
     )
 
@@ -97,7 +96,7 @@ def test_generate_should_raise_when_no_active_versions(
     with pytest.raises(NoActiveKeyVersionError) as exc_info:
         irreversible_pseudonym_service.generate(
             personal_id=mock_personal_id,
-            recipient=oin_of(persisted_organization),
+            recipient=persisted_organization.external_id,
             recipient_scope="test_scope",
         )
 
@@ -117,7 +116,7 @@ def test_generate_should_raise_when_hsm_unreachable(
     with pytest.raises(HsmUnreachableError) as exc_info:
         irreversible_pseudonym_service.generate(
             personal_id=mock_personal_id,
-            recipient=oin_of(persisted_organization),
+            recipient=persisted_organization.external_id,
             recipient_scope="test_scope",
         )
 
@@ -137,7 +136,7 @@ def test_generate_should_raise_when_crypto_failure(
     with pytest.raises(CryptoFailureError) as exc_info:
         irreversible_pseudonym_service.generate(
             personal_id=mock_personal_id,
-            recipient=oin_of(persisted_organization),
+            recipient=persisted_organization.external_id,
             recipient_scope="test_scope",
         )
 
@@ -152,12 +151,12 @@ def test_generate_should_return_deterministic_pseudonym(
     """Tests that the same input always produces the same pseudonym."""
     first = local_irreversible_pseudonym_service.generate(
         personal_id=mock_personal_id,
-        recipient=oin_of(persisted_organization),
+        recipient=persisted_organization.external_id,
         recipient_scope="test_scope",
     )
     second = local_irreversible_pseudonym_service.generate(
         personal_id=mock_personal_id,
-        recipient=oin_of(persisted_organization),
+        recipient=persisted_organization.external_id,
         recipient_scope="test_scope",
     )
     assert first == second
@@ -177,13 +176,13 @@ def test_generate_should_match_reference_computation(
     # Generate the pseudonym using the service
     result = local_irreversible_pseudonym_service.generate(
         personal_id=mock_personal_id,
-        recipient=oin_of(persisted_organization),
+        recipient=persisted_organization.external_id,
         recipient_scope="test_scope",
     )
 
     # Manually compute the expected pseudonym
     subject = pseudonym_subject(
-        mock_personal_id, oin_of(persisted_organization), "test_scope"
+        mock_personal_id, persisted_organization.external_id, "test_scope"
     )
     # Get the key for version 1
     key = local_irreversible_key_operations._key(persisted_organization.external_id, 1)
@@ -215,16 +214,16 @@ def test_generate_should_return_unique_pseudonym_for_different_inputs(
     # Get base pseudonym
     base = local_irreversible_pseudonym_service.generate(
         personal_id=mock_personal_id,
-        recipient=oin_of(persisted_organization),
+        recipient=persisted_organization.external_id,
         recipient_scope="test_scope",
     )
 
     # Determine the actual inputs based on the parametrize values
     actual_pid = mock_personal_id_2 if pid == "other_pid" else mock_personal_id
     actual_recipient = (
-        oin_of(persisted_organization_2)
+        persisted_organization_2.external_id
         if recipient == "other_org"
-        else oin_of(persisted_organization)
+        else persisted_organization.external_id
     )
     actual_scope = "other_scope" if scope == "other_scope" else "test_scope"
 
@@ -244,19 +243,17 @@ def test_generate_should_handle_oin_prefix(
     mock_personal_id: PersonalId,
 ) -> None:
     """Tests that OIN with or without prefix gives the same pseudonym."""
-    # Generate with plain Oin
+    # Generate with plain ExternalId
     plain = local_irreversible_pseudonym_service.generate(
         personal_id=mock_personal_id,
-        recipient=oin_of(persisted_organization),
+        recipient=persisted_organization.external_id,
         recipient_scope="test_scope",
     )
 
-    # Generate with RecipientOrganizationOin (has "oin:" prefix)
+    # Generate with RecipientOrganization (has "oin:" prefix)
     prefixed = local_irreversible_pseudonym_service.generate(
         personal_id=mock_personal_id,
-        recipient=RecipientOrganizationOin(
-            f"oin:{oin_of(persisted_organization).value}"
-        ),
+        recipient=RecipientOrganization(str(persisted_organization.external_id)),
         recipient_scope="test_scope",
     )
 
@@ -278,7 +275,7 @@ def test_generate_should_return_different_pseudonym_for_different_key_versions(
     )
     v1 = service_v1.generate(
         personal_id=mock_personal_id,
-        recipient=oin_of(persisted_organization),
+        recipient=persisted_organization.external_id,
         recipient_scope="test_scope",
     )
 
@@ -299,7 +296,7 @@ def test_generate_should_return_different_pseudonym_for_different_key_versions(
     )
     v2 = service_v2.generate(
         personal_id=mock_personal_id,
-        recipient=oin_of(persisted_organization),
+        recipient=persisted_organization.external_id,
         recipient_scope="test_scope",
     )
 
@@ -331,7 +328,7 @@ def test_generate_should_include_older_pseudonyms_during_grace_period(
     )
     result = service.generate(
         personal_id=mock_personal_id,
-        recipient=oin_of(persisted_organization),
+        recipient=persisted_organization.external_id,
         recipient_scope="test_scope",
     )
 
@@ -346,7 +343,7 @@ def test_generate_should_include_older_pseudonyms_during_grace_period(
 def test_irreversible_and_reversible_keys_are_separate(
     local_irreversible_key_operations: LocalIrreversibleKeyOperations,
     local_reversible_key_operations: LocalReversibleKeyOperations,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     """Tests that irreversible and reversible keys produce different HMACs."""
     data = b"same input"
@@ -368,6 +365,6 @@ def test_generate_should_raise_when_scope_has_delimiter(
     with pytest.raises(CryptoFailureError):
         local_irreversible_pseudonym_service.generate(
             personal_id=mock_personal_id,
-            recipient=oin_of(persisted_organization),
+            recipient=persisted_organization.external_id,
             recipient_scope="a|b",  # Invalid scope with delimiter
         )

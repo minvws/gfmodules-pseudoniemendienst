@@ -14,7 +14,7 @@ from app.exceptions.pseudonym import (
     HsmUnreachableError,
     InvalidBlindedInputError,
 )
-from app.models.oin import Oin, RecipientOrganizationOin
+from app.models.external_id import ExternalId, RecipientOrganization
 from app.models.requests.oprf import BlindRequest
 from app.services.hsm.client import HsmKeyNotFound
 from app.services.oprf.evaluators import HsmOprfEvaluator
@@ -26,12 +26,12 @@ from app.services.oprf.oprf_service import (
 
 
 @pytest.fixture
-def blind_request(valid_organization_id: Oin) -> BlindRequest:
+def blind_request(valid_organization_id: ExternalId) -> BlindRequest:
     data = b"test_input"
     _blind_factor, blinded_input = pyoprf.blind(data)
     return BlindRequest(
         encryptedPersonalId=base64.urlsafe_b64encode(blinded_input).decode("ascii"),
-        recipientOrganization=RecipientOrganizationOin(valid_organization_id),
+        recipientOrganization=RecipientOrganization(valid_organization_id),
         recipientScope="test_scope",
     )
 
@@ -40,7 +40,7 @@ def test_eval_blind_should_return_jwe_with_versions(
     oprf_service: OprfService,
     hsm_oprf_evaluator: HsmOprfEvaluator,
     blind_request: BlindRequest,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     hsm_oprf_evaluator.evaluate = MagicMock(  # type: ignore
         return_value={1: b"eval_result"}
@@ -143,13 +143,13 @@ def test_eval_blind_should_reject_invalid_ristretto255_elements(
     oprf_service: OprfService,
     element: bytes,
     description: str,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     """Unhappy flow: Rejects invalid Ristretto255 elements before evaluation."""
     # Create a request with the invalid element
     request = BlindRequest(
         encryptedPersonalId=base64.urlsafe_b64encode(element).decode("ascii"),
-        recipientOrganization=RecipientOrganizationOin(valid_organization_id),
+        recipientOrganization=RecipientOrganization(valid_organization_id),
         recipientScope="test_scope",
     )
     key = jwk.JWK(generate="oct")
