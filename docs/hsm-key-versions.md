@@ -43,10 +43,10 @@ There is no `DELETE` route: only the cleanup sets `removed_at`. The administrati
 
 | Operation | Versions used | HSM labels |
 |---|---|---|
-| Create a reversible pseudonym | The highest active version | `oin-<oin>-rp-v<n>-aes`, `oin-<oin>-rp-v<n>-hmac` |
+| Create a reversible pseudonym | The highest active version | `<type>-<identifier>-rp-v<n>-aes`, `<type>-<identifier>-rp-v<n>-hmac` |
 | Reverse a reversible pseudonym (`/exchange/personal-id`) | The version inside the pseudonym, which must be active, otherwise `410` | the same |
-| Irreversible pseudonym | Every active version: the highest in `subject`, the older ones in `extraVersions` | `oin-<oin>-irp-v<n>-hmac` |
-| OPRF evaluation (`/oprf/eval`) | Every active version, in the same way | `oin-<oin>-oprf-v<n>` |
+| Irreversible pseudonym | Every active version: the highest in `subject`, the older ones in `extraVersions` | `<type>-<identifier>-irp-v<n>-hmac` |
+| OPRF evaluation (`/oprf/eval`) | Every active version, in the same way | `<type>-<identifier>-oprf-v<n>` |
 
 - Keys are created in the HSM on first use per type, with `KEY_GENERATED`. Reversal never creates one.
 - A label holds the OIN and the version number, not the organization id.
