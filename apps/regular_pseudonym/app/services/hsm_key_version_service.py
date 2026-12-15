@@ -10,7 +10,7 @@ from gfprsshared.exceptions.registration import (
     KeyVersionRemovedError,
     NoKeyVersionError,
 )
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId
 from gfprsshared.utils.datetime import now_utc
 
 from app.db.db import Database
@@ -38,7 +38,7 @@ class HsmKeyVersionService:
 
     def get_versions_by_organization_id(
         self,
-        organization_external_id: Oin,
+        organization_external_id: ExternalId,
     ) -> list[HsmKeyVersionEntity]:
         """
         Returns all key versions for the given organization id, regardless of
@@ -67,7 +67,7 @@ class HsmKeyVersionService:
 
     def get_active_version_numbers_by_organization_oin(
         self,
-        organization_external_id: Oin,
+        organization_external_id: ExternalId,
     ) -> list[int]:
         """
         Returns active version numbers for the organization at the current moment.
@@ -108,7 +108,7 @@ class HsmKeyVersionService:
 
     def increase_version_for_org(
         self,
-        organization_external_id: Oin,
+        organization_external_id: ExternalId,
         from_dt: datetime | None = None,
         until_dt: datetime | None = None,
     ) -> HsmKeyVersionEntity:
@@ -156,7 +156,7 @@ class HsmKeyVersionService:
     def update_version_by_organization_id(
         self,
         version_id: uuid.UUID,
-        organization_external_id: Oin,
+        organization_external_id: ExternalId,
         until_dt: datetime | None = None,
     ) -> dict[str, Any]:
         """

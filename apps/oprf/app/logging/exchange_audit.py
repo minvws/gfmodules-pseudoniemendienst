@@ -2,7 +2,7 @@ from dataclasses import asdict, dataclass
 from typing import Self
 
 from gfprsshared.models.auth.context import AuthContext
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId
 
 
 @dataclass(frozen=True)
@@ -12,7 +12,7 @@ class ExchangeAudit:
     recipient_organization_identifier: str
 
     @classmethod
-    def from_auth(cls, auth: AuthContext, recipient: Oin) -> Self:
+    def from_auth(cls, auth: AuthContext, recipient: ExternalId) -> Self:
         return cls(
             acting_organization_identifier=str(auth.claims.client_organization_id),
             represented_organization_identifier=str(auth.claims.organization_id),

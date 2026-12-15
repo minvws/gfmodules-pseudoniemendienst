@@ -1,9 +1,8 @@
 from typing import Any
 
+from gfprsshared.models.external_id import ExternalId
 from sqlalchemy import String
 from sqlalchemy.types import TypeDecorator
-
-from app.models.external_id import ExternalId
 
 
 class ExternalIdType(TypeDecorator[ExternalId]):

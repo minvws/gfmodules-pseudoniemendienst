@@ -12,7 +12,11 @@ from gfprsshared.exceptions.registration import (
     KeyVersionRemovedError,
     NoKeyVersionError,
 )
-from app.models.external_id import ExternalId
+from gfprsshared.models.external_id import ExternalId
+
+from app.db.models.hsm_key_versions import HsmKeyVersionEntity
+from app.db.models.organization import OrganizationEntity
+from app.db.session import DbSession
 from app.services.hsm_key_version_service import HsmKeyVersionService
 
 

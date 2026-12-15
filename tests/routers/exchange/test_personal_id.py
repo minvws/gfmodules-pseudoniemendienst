@@ -8,16 +8,13 @@ from gfprsshared.exceptions.pseudonym import (
     PseudonymVersionDestroyedError,
 )
 from gfprsshared.models.auth.data import AuthorizationScope
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId
 from gfprsshared.models.personal_id import PersonalId
 from starlette.testclient import TestClient
 
 from app.db.models.organization import OrganizationEntity
 from app.db.session import DbSession
 from app.logging.events import Log
-from app.models.auth.data import AuthorizationScope
-from app.models.external_id import ExternalId
-from app.models.personal_id import PersonalId
 from app.services.organization_public_key_service import OrganizationPublicKeyService
 from app.services.reversible.service import ReversedPseudonym
 from tests.conftest import create_organization, setup_org_and_key

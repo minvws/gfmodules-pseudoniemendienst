@@ -19,8 +19,10 @@ from gfprsshared.exceptions.pseudonym import (
     HsmUnreachableError,
     NoActiveKeyVersionError,
 )
-from app.models.external_id import ExternalId
-from app.models.personal_id import PersonalId
+from gfprsshared.models.external_id import ExternalId
+from gfprsshared.models.personal_id import PersonalId
+from gfprsshared.models.pseudonym_subject import pseudonym_subject
+
 from app.services.hsm.client import HSM_UNREACHABLE_ERRORS
 from app.services.hsm_key_version_service import HsmKeyVersionService
 from app.services.irreversible.keys import IrreversibleKeyOperations

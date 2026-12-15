@@ -6,9 +6,12 @@ from gfprsshared.exceptions.pseudonym import (
     HsmUnreachableError,
     PseudonymVersionDestroyedError,
 )
-from app.models.auth.data import AuthorizationScope
-from app.models.external_id import ExternalId
-from app.models.personal_id import PersonalId
+from gfprsshared.models.auth.data import AuthorizationScope
+from gfprsshared.models.external_id import ExternalId
+from gfprsshared.models.personal_id import PersonalId
+from starlette.testclient import TestClient
+
+from app.db.models.organization import OrganizationEntity
 from app.services.irreversible.service import IrreversiblePseudonym
 from app.services.organization_public_key_service import OrganizationPublicKeyService
 from app.services.reversible.service import ReversedPseudonym

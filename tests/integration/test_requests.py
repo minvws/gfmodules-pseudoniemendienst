@@ -2,11 +2,8 @@ from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
 
 import pytest
-from pydantic import TypeAdapter, ValidationError
-
-from app.models.external_id import ExternalId, RecipientOrganization
-from app.models.organization_public_key import OrganizationPublicKeyRequest
-from app.models.requests.exchange import (
+from gfprsshared.models.external_id import ExternalId, RecipientOrganization
+from gfprsshared.models.requests.exchange import (
     ExchangeInputRequest,
     PersonalIdInputRequest,
     ReversiblePseudonymInputRequest,

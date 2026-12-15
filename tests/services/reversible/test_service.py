@@ -10,8 +10,14 @@ from gfprsshared.exceptions.pseudonym import (
     PseudonymOperationError,
     PseudonymVersionDestroyedError,
 )
-from app.models.external_id import ExternalId, RecipientOrganization
-from app.models.personal_id import PersonalId
+from gfprsshared.models.external_id import ExternalId, RecipientOrganization
+from gfprsshared.models.personal_id import PersonalId
+from gfprsshared.utils.datetime import now_utc
+from requests.exceptions import ConnectionError
+
+from app.db.models.hsm_key_versions import HsmKeyVersionEntity
+from app.db.models.organization import OrganizationEntity
+from app.db.session import DbSession
 from app.services.reversible.service import (
     ReversiblePseudonym,
     ReversiblePseudonymService,

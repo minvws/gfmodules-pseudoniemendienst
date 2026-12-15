@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId
 from sqlalchemy import Index, String, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -14,7 +14,6 @@ from app.db.models.base import (
     organization_request_personal_id_types,
 )
 from app.db.types.external_id import ExternalIdType
-from app.models.external_id import ExternalId
 
 if TYPE_CHECKING:
     from app.db.models.certificate import CertificateEntity

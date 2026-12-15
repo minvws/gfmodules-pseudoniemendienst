@@ -7,7 +7,7 @@ For an OIN recipient this is "<personal_id>|oin:<OIN>|<recipient scope>", as bef
 (gfmodules-coordination-private#1202), so its pseudonyms do not change.
 """
 
-from gfprsshared.models.oin import RECIPIENT_ORGANIZATION_PREFIX, Oin
+from gfprsshared.models.external_id import ExternalId
 from gfprsshared.models.personal_id import PersonalId
 
 DELIMITER = "|"

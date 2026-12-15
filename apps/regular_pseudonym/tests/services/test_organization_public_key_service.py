@@ -1,4 +1,7 @@
+import re
 import uuid
+from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 from gfprsshared.exceptions.access import (
@@ -11,13 +14,20 @@ from gfprsshared.exceptions.registration import (
     InvalidJwsError,
     PublicKeyNotFoundError,
 )
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId
+from jwcrypto.jwk import JWK
+from jwcrypto.jwt import JWT
 
 from app.db.models import OrganizationEntity
 from app.db.models.organization_public_key import OrganizationPublicKeyEntity
 from app.db.session import DbSession
 from app.services.organization_public_key_service import OrganizationPublicKeyService
-from tests.conftest import create_signed_jws, generate_rsa_keypair, setup_org_and_key
+from tests.conftest import (
+    create_organization,
+    create_signed_jws,
+    generate_rsa_keypair,
+    setup_org_and_key,
+)
 
 
 def test_create_should_succeed(
@@ -42,7 +52,7 @@ def test_create_should_succeed(
 
 def test_create_should_raise_when_org_not_registered(
     organization_public_key_service: OrganizationPublicKeyService,
-    valid_organization_id_2: Oin,
+    valid_organization_id_2: ExternalId,
 ) -> None:
     private_key_pem, _ = generate_rsa_keypair()
     raw_jws = create_signed_jws(private_key_pem, valid_organization_id_2)
@@ -123,7 +133,7 @@ def test_update_should_succeed(
 
 def test_update_should_raise_when_org_not_registered(
     organization_public_key_service: OrganizationPublicKeyService,
-    valid_organization_id_2: Oin,
+    valid_organization_id_2: ExternalId,
 ) -> None:
     private_key_pem, _ = generate_rsa_keypair()
     raw_jws = create_signed_jws(private_key_pem, valid_organization_id_2)
@@ -263,7 +273,7 @@ def test_get_by_org_should_return_keys(
 
 def test_get_by_org_should_raise_when_org_not_registered(
     organization_public_key_service: OrganizationPublicKeyService,
-    valid_organization_id_2: Oin,
+    valid_organization_id_2: ExternalId,
 ) -> None:
     with pytest.raises(OrganizationNotRegisteredError):
         organization_public_key_service.get_by_org(valid_organization_id_2)
@@ -317,7 +327,7 @@ def test_get_by_org_and_domain_should_return_key_when_wildcard_matches(
 
 def test_get_by_org_and_domain_should_raise_when_org_not_found(
     organization_public_key_service: OrganizationPublicKeyService,
-    valid_organization_id_2: Oin,
+    valid_organization_id_2: ExternalId,
 ) -> None:
     with pytest.raises(RecipientNotFoundError):
         organization_public_key_service.get_by_org_and_domain(
@@ -358,7 +368,7 @@ def test_delete_should_succeed(
 
 def test_delete_should_raise_when_org_not_registered(
     organization_public_key_service: OrganizationPublicKeyService,
-    valid_organization_id_2: Oin,
+    valid_organization_id_2: ExternalId,
 ) -> None:
     with pytest.raises(OrganizationNotRegisteredError):
         organization_public_key_service.delete(uuid.uuid4(), valid_organization_id_2)
@@ -372,3 +382,75 @@ def test_delete_should_raise_when_key_not_found(
         organization_public_key_service.delete(
             uuid.uuid4(), persisted_organization.external_id
         )
+
+
+def _create_with_claim(
+    service: OrganizationPublicKeyService,
+    org_id: ExternalId,
+    claims: dict[str, Any],
+) -> dict[str, Any]:
+    private_key_pem, _ = generate_rsa_keypair()
+    key = JWK.from_pem(private_key_pem.encode())
+    token = JWT(
+        header={"alg": "RS256", "jwk": key.export_public(as_dict=True)},
+        claims={"iat": int(datetime.now(UTC).timestamp()), **claims},
+    )
+    token.make_signed_token(key)
+    return service.create(
+        org_id=org_id, domains=["test_domain"], raw_jws=str(token.serialize())
+    )
+
+
+def test_create_should_accept_the_legacy_oin_claim_for_an_oin_organization(
+    organization_public_key_service: OrganizationPublicKeyService,
+    persisted_organization: OrganizationEntity,
+) -> None:
+    result = _create_with_claim(
+        organization_public_key_service,
+        persisted_organization.external_id,
+        {"oin": persisted_organization.external_id.identifier},
+    )
+
+    assert result["domains"] == ["test_domain"]
+
+
+@pytest.mark.parametrize("external_id", ["ura:12345678", "kvk:12345678"])
+def test_create_should_accept_the_sub_claim_for_other_types(
+    organization_public_key_service: OrganizationPublicKeyService,
+    db_session: DbSession,
+    external_id: str,
+) -> None:
+    org = create_organization(db_session, ExternalId(external_id))
+
+    result = _create_with_claim(
+        organization_public_key_service, org.external_id, {"sub": external_id}
+    )
+
+    assert result["domains"] == ["test_domain"]
+
+
+@pytest.mark.parametrize(
+    "claims, reason",
+    [
+        ({}, "Missing 'sub' in payload"),
+        ({"sub": "12345678"}, "Invalid 'sub' in payload"),
+        ({"sub": 12345678}, "Invalid 'sub' in payload"),
+        ({"sub": "kvk:12345678"}, "Unauthorized for supplied `sub`"),
+        ({"oin": "12345678"}, "Unauthorized for supplied `oin`"),
+        # The sub claim decides when both are present
+        (
+            {"sub": "kvk:12345678", "oin": "00000099000000002000"},
+            "Unauthorized for supplied `sub`",
+        ),
+    ],
+)
+def test_create_should_reject_a_claim_for_another_organization(
+    organization_public_key_service: OrganizationPublicKeyService,
+    db_session: DbSession,
+    claims: dict[str, Any],
+    reason: str,
+) -> None:
+    org = create_organization(db_session, ExternalId("ura:12345678"))
+
+    with pytest.raises(InvalidJwsError, match=re.escape(reason)):
+        _create_with_claim(organization_public_key_service, org.external_id, claims)

@@ -3,7 +3,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from gfprsshared.exceptions.pseudonym import CryptoFailureError, HsmUnreachableError
 from gfprsshared.models.auth.data import AuthorizationScope
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId
 from gfprsshared.models.personal_id import PersonalId
 from starlette.testclient import TestClient
 
@@ -17,14 +17,14 @@ from tests.conftest import setup_org_and_key
 
 @pytest.fixture
 def valid_reversible_pseudonym_headers(
-    valid_organization_id_2: Oin,
-    valid_client_organization_id: Oin,
+    valid_organization_id_2: ExternalId,
+    valid_client_organization_id: ExternalId,
     valid_client_common_name: str,
     expected_audiences: list[str],
 ) -> dict[str, str]:
     return {
-        "x-gf-sub": valid_organization_id_2.value,
-        "x-gf-act-sub": valid_client_organization_id.value,
+        "x-gf-sub": valid_organization_id_2.identifier,
+        "x-gf-act-sub": valid_client_organization_id.identifier,
         "x-gf-act-cn": valid_client_common_name,
         "x-gf-audience": "".join(expected_audiences),
         "x-gf-scope": AuthorizationScope.PSEUDONYM.value,
@@ -49,7 +49,7 @@ def test_post_reversible_pseudonym_should_return_jwe(
 
     request_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{org_with_reversible_pseudonym_type.external_id.value}",
+        "recipientOrganization": str(org_with_reversible_pseudonym_type.external_id),
         "recipientScope": "test_scope",
     }
 
@@ -78,7 +78,7 @@ def test_post_reversible_pseudonym_should_return_400_when_invalid_personal_id(
 ) -> None:
     request_body = {
         "personalId": "invalid_personal_id",  # Invalid format
-        "recipientOrganization": f"oin:{org_with_reversible_pseudonym_type.external_id.value}",
+        "recipientOrganization": str(org_with_reversible_pseudonym_type.external_id),
         "recipientScope": "test_scope",
     }
 
@@ -103,7 +103,7 @@ def test_post_reversible_pseudonym_should_return_403_when_missing_scope(
 
     request_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{org_with_reversible_pseudonym_type.external_id.value}",
+        "recipientOrganization": str(org_with_reversible_pseudonym_type.external_id),
         "recipientScope": "test_scope",
     }
 
@@ -125,7 +125,7 @@ def test_post_reversible_pseudonym_should_return_404_when_no_public_key_for_scop
     # Don't set up a public key for the scope - this should trigger 404
     request_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{org_with_reversible_pseudonym_type.external_id.value}",
+        "recipientOrganization": str(org_with_reversible_pseudonym_type.external_id),
         "recipientScope": "non_existent_scope",
     }
 
@@ -156,7 +156,7 @@ def test_post_reversible_pseudonym_should_return_500_when_crypto_failure(
 
     request_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{org_with_reversible_pseudonym_type.external_id.value}",
+        "recipientOrganization": str(org_with_reversible_pseudonym_type.external_id),
         "recipientScope": "test_scope",
     }
 
@@ -190,7 +190,7 @@ def test_post_reversible_pseudonym_should_return_503_when_hsm_unreachable(
 
     request_body = {
         "personalId": mock_personal_id.as_str(),
-        "recipientOrganization": f"oin:{org_with_reversible_pseudonym_type.external_id.value}",
+        "recipientOrganization": str(org_with_reversible_pseudonym_type.external_id),
         "recipientScope": "test_scope",
     }
 

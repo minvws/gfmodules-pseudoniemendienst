@@ -5,8 +5,8 @@ from pydantic import BeforeValidator, GetCoreSchemaHandler
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import PydanticCustomError, core_schema
 
-from app.models.identifier_type import IdentifierType
-from app.models.oin import Oin
+from gfprsshared.models.identifier_type import IdentifierType
+from gfprsshared.models.oin import Oin
 
 _URA_PATTERN = re.compile(r"^\d{1,8}$", re.ASCII)
 _KVK_PATTERN = re.compile(r"^\d{8}$", re.ASCII)

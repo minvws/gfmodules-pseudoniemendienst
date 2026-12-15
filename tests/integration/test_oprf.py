@@ -23,14 +23,13 @@ from gfprsshared.exceptions.pseudonym import (
     InvalidBlindedInputError,
 )
 from gfprsshared.exceptions.registration import DomainNotRegisteredError
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId
 from jwcrypto import jwe, jwk
 from starlette.testclient import TestClient
 
 from app import container
 from app.db.models import OrganizationEntity
 from app.logging.events import Log
-from app.models.external_id import ExternalId
 from app.services.authorization_service import AuthorizationService
 from app.services.oprf.evaluators import LocalOprfEvaluator
 from app.services.oprf.oprf_service import OprfEvalResult, OprfService

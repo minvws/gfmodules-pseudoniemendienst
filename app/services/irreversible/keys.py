@@ -10,12 +10,10 @@ from typing import Protocol
 
 import gfmodules.logging as gflog
 from gfprsshared.crypto.hkdf import hkdf_derive
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId
 from gfprsshared.protocols.key_destroyer import KeyDestroyer
 
 from app.logging.events import KEY_TYPE_IRREVERSIBLE_KEY, Log
-from app.models.external_id import ExternalId
-from app.services.hkdf import hkdf_derive
 from app.services.hsm.client import HsmClient, HsmKeyNotFound
 
 logger = logging.getLogger(__name__)

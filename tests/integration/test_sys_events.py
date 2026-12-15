@@ -8,7 +8,7 @@ import pytest
 from fastapi import FastAPI
 from gfmodules.logging.testing import capture_records
 from gfprsshared.exceptions.pseudonym import PseudonymOperationError
-from gfprsshared.models.oin import Oin, RecipientOrganizationOin
+from gfprsshared.models.external_id import ExternalId, RecipientOrganization
 from gfprsshared.models.requests.oprf import BlindRequest
 from jwcrypto.jwk import JWK
 from requests.exceptions import ConnectionError
@@ -19,8 +19,6 @@ from starlette.testclient import TestClient
 from app.db.models.organization import OrganizationEntity
 from app.db.session import DbSession
 from app.logging.events import Log
-from app.models.external_id import ExternalId, RecipientOrganization
-from app.models.requests.oprf import BlindRequest
 from app.services.oprf.oprf_service import OprfService
 from app.services.organization_public_key_service import OrganizationPublicKeyService
 from tests.conftest import blinded_input

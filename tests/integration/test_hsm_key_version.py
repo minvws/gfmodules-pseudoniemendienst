@@ -17,7 +17,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from fastapi import FastAPI
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId
 from jwcrypto import jwe as jwelib
 from jwcrypto import jwk
 from jwcrypto.jwk import JWK
@@ -27,7 +27,6 @@ from app import container
 from app.db.db import Database
 from app.db.models import OrganizationEntity, OrganizationPublicKeyEntity
 from app.db.session import DbSession
-from app.models.external_id import ExternalId
 from app.services.hsm.client import HsmClient
 from app.services.hsm_key_version_service import HsmKeyVersionService
 from app.services.oprf.evaluators import HsmOprfEvaluator

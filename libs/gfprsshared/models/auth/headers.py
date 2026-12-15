@@ -5,7 +5,7 @@ from typing import Annotated, Any, Protocol, Self
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from gfprsshared.models.auth.data import AuthorizationScope
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import OinFallbackExternalId
 
 logger = logging.getLogger(__name__)
 

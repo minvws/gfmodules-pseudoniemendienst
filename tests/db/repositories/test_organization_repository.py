@@ -1,11 +1,11 @@
 import pytest
+from gfprsshared.exceptions.access import OrganizationNotRegisteredError
+from gfprsshared.models.external_id import ExternalId, RecipientOrganization
 from sqlalchemy import text
 
 from app.db.models.organization import OrganizationEntity
 from app.db.repositories.organization_repository import OrganizationRepository
 from app.db.session import DbSession
-from app.exceptions.access import OrganizationNotRegisteredError
-from app.models.external_id import ExternalId, RecipientOrganization
 from tests.conftest import create_organization
 
 

@@ -10,7 +10,7 @@ from gfprsshared.exceptions.registration import (
     KeyVersionRemovedError,
     NoKeyVersionError,
 )
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId
 from gfprsshared.utils.datetime import now_utc
 
 from app.db.db import Database
@@ -18,8 +18,6 @@ from app.db.models.hsm_key_versions import HsmKeyVersionEntity
 from app.db.repositories.hsm_key_version_repository import HsmKeyVersionRepository
 from app.db.repositories.organization_repository import OrganizationRepository
 from app.logging.events import KEY_TYPE_OPRF_SECRET, Log
-from app.models.external_id import ExternalId
-from app.utils.datetime import now_utc
 
 logger = logging.getLogger(__name__)
 

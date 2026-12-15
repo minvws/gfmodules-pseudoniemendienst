@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId
 
 
 class KeyDestroyer(Protocol):

@@ -8,14 +8,15 @@ from gfprsshared.exceptions.access import (
     NotAllowedToRequestError,
     RecipientNotFoundError,
 )
-from app.exceptions.base import AppError
-from app.exceptions.pseudonym import InvalidPersonalIdError, PseudonymOperationError
-from app.logging.events import Log
-from app.logging.exchange_audit import ExchangeAudit
-from app.models.auth.context import AuthContext
-from app.models.external_id import ExternalId
-from app.models.personal_id import PersonalId, PersonalIdValidationError
-from app.models.requests.exchange import (
+from gfprsshared.exceptions.base import AppError
+from gfprsshared.exceptions.pseudonym import (
+    InvalidPersonalIdError,
+    PseudonymOperationError,
+)
+from gfprsshared.models.auth.context import AuthContext
+from gfprsshared.models.external_id import ExternalId
+from gfprsshared.models.personal_id import PersonalId, PersonalIdValidationError
+from gfprsshared.models.requests.exchange import (
     ExchangeInputRequest,
     ReversiblePseudonymInputRequest,
 )

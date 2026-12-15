@@ -5,13 +5,10 @@ from gfprsshared.exceptions.access import (
     NotAllowedToRequestError,
     RecipientNotFoundError,
 )
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId
 
 from app.db.db import Database
 from app.db.repositories.organization_repository import OrganizationRepository
-from app.enums.personal_id_type import PersonalIdType
-from app.exceptions.access import NotAllowedToRequestError, RecipientNotFoundError
-from app.models.external_id import ExternalId
 
 logger = logging.getLogger(__name__)
 
