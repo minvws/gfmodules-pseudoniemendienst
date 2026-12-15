@@ -12,9 +12,9 @@ no `removed_at` yet, the program:
 
 1. Destroys every key of that version that exists in the HSM via
    `POST {hsm_url}/hsm/{module}/{slot}/destroy`, by label: the OPRF secret
-   (`oin-<oin>-oprf-v<version>`), the irreversible pseudonym key
-   (`oin-<oin>-irp-v<version>-hmac`) and the reversible pseudonym keys
-   (`oin-<oin>-rp-v<version>-aes` and `oin-<oin>-rp-v<version>-hmac`).
+   (`<type>-<identifier>-oprf-v<version>`), the irreversible pseudonym key
+   (`<type>-<identifier>-irp-v<version>-hmac`) and the reversible pseudonym keys
+   (`<type>-<identifier>-rp-v<version>-aes` and `<type>-<identifier>-rp-v<version>-hmac`).
    Keys are created on first use, so a version may have only some of them;
    labels that do not exist are skipped.
 2. Sets `removed_at` on the version in the database.

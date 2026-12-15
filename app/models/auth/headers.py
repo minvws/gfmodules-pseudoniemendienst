@@ -5,16 +5,22 @@ from fastapi import Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.auth.data import AuthorizationScope
-from app.models.oin import Oin
+from app.models.external_id import OinFallbackExternalId
 
 logger = logging.getLogger(__name__)
 
 
 class AuthHeaders(BaseModel):
+    """
+    The organization identifiers are external ids (`<type>:<identifier>`); a value without a type is an OIN.
+    """
+
     model_config = ConfigDict(populate_by_name=True)
 
-    organization_id: Annotated[Oin, Field(alias="x-gf-sub")]
-    client_organization_id: Annotated[Oin, Field(alias="x-gf-act-sub")]
+    organization_id: Annotated[OinFallbackExternalId, Field(alias="x-gf-sub")]
+    client_organization_id: Annotated[
+        OinFallbackExternalId, Field(alias="x-gf-act-sub")
+    ]
     client_organization_common_name: Annotated[str, Field(alias="x-gf-act-cn")]
     audience: Annotated[str, Field(alias="x-gf-audience")]
     scope: Annotated[

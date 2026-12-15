@@ -1,6 +1,6 @@
 """
 Irreversible pseudonym, keyed one-way function as in PRS-AK-MLLF / PRS-FUNC-ONKE:
-    subject   = "<personal_id>|oin:<recipient oin>|<recipient scope>"
+    subject   = "<personal_id>|<recipient type>:<recipient identifier>|<recipient scope>"
     pseudonym = HMAC-SHA256(k_irp[recipient, version], subject)
 Keys are per (recipient organization, key version) and live in their own
 hierarchy.
@@ -19,7 +19,7 @@ from app.exceptions.pseudonym import (
     HsmUnreachableError,
     NoActiveKeyVersionError,
 )
-from app.models.oin import Oin
+from app.models.external_id import ExternalId
 from app.models.personal_id import PersonalId
 from app.services.hsm.client import HSM_UNREACHABLE_ERRORS
 from app.services.hsm_key_version_service import HsmKeyVersionService
@@ -55,7 +55,7 @@ class IrreversiblePseudonymService:
     def generate(
         self,
         personal_id: PersonalId,
-        recipient: Oin,
+        recipient: ExternalId,
         recipient_scope: str,
     ) -> IrreversiblePseudonym:
         subject = self._subject(personal_id, recipient, recipient_scope)
@@ -89,7 +89,7 @@ class IrreversiblePseudonymService:
 
     @staticmethod
     def _subject(
-        personal_id: PersonalId, recipient: Oin, recipient_scope: str
+        personal_id: PersonalId, recipient: ExternalId, recipient_scope: str
     ) -> bytes:
         try:
             return pseudonym_subject(personal_id, recipient, recipient_scope)

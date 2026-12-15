@@ -211,7 +211,8 @@ To use this system:
 
 3. Register the public key of the receiving organization. The PRS encrypts its response to this key. Registration
    goes through `POST /administration/keys` with a self-signed JWS: the JWS header carries the public key as a `jwk`
-   (including a `kid`), and the payload carries the organization's `oin` and an `iat` that is at most one hour old.
+   (including a `kid`), and the payload carries the organization's external id in `sub` (`oin:<OIN>`, `ura:<URA>` or `kvk:<KVK>`) and an
+   `iat` that is at most one hour old. A bare OIN in an `oin` claim is still accepted for an OIN organization.
    The signature proves possession of the matching private key. This snippet generates a key pair and the JWS:
 
    ```python
@@ -223,7 +224,7 @@ To use this system:
    key["kid"] = key.thumbprint()
    token = JWT(
        header={"alg": "RS256", "jwk": key.export_public(as_dict=True)},
-       claims={"iat": int(time.time()), "oin": "00000003123456780000"},
+       claims={"iat": int(time.time()), "sub": "oin:00000003123456780000"},
    )
    token.make_signed_token(key)
    print(token.serialize())

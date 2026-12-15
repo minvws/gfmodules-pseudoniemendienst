@@ -42,8 +42,9 @@ The Pseudoniemendienst (PRS) lets parties exchange data about a person without
 sharing their BSN. Instead of a BSN, parties exchange **reversible pseudonyms** and **pseudonyms**
 that are scoped to a recipient organization and scope.
 
-A recipient organization is always identified by a OIN in the form
-`oin:<20 digits>` (e.g. `oin:00000099000000001000`).
+A recipient organization is identified by an external id that carries its type:
+`oin:<20-character OIN>`, `ura:<URA number>` or `kvk:<8-digit KVK number>`
+(e.g. `oin:00000099000000001000`, `ura:12345678`).
 
 The endpoints are grouped into the sections below. Most sections are protected by
 mutual TLS (mTLS); the calling organization and, where relevant, its public key
