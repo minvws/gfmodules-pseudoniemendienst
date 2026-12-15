@@ -1,22 +1,22 @@
 import pytest
 
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId
 from gfprsshared.models.personal_id import PersonalId
 
 
 @pytest.fixture(scope="session")
-def valid_organization_id() -> Oin:
-    return Oin("00000099000000002000")
+def valid_organization_id() -> ExternalId:
+    return ExternalId("oin:00000099000000002000")
 
 
 @pytest.fixture(scope="session")
-def valid_organization_id_2() -> Oin:
-    return Oin("00000099000000003000")
+def valid_organization_id_2() -> ExternalId:
+    return ExternalId("oin:00000099000000003000")
 
 
 @pytest.fixture(scope="session")
-def valid_client_organization_id() -> Oin:
-    return Oin("00000099000000001000")
+def valid_client_organization_id() -> ExternalId:
+    return ExternalId("oin:00000099000000001000")
 
 
 @pytest.fixture(scope="session")

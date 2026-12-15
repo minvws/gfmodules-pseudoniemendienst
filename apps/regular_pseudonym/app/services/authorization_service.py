@@ -5,7 +5,7 @@ from gfprsshared.exceptions.access import (
     NotAllowedToRequestError,
     RecipientNotFoundError,
 )
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId
 
 from app.db.db import Database
 from app.db.repositories.organization_repository import OrganizationRepository
@@ -18,7 +18,7 @@ class AuthorizationService:
         self.db = db
 
     def validate_allowed_to_request(
-        self, organization_id: Oin, personal_id_type: PersonalIdType
+        self, organization_id: ExternalId, personal_id_type: PersonalIdType
     ) -> None:
         with self.db.get_db_session() as session:
             org_repo = session.get_repository(OrganizationRepository)
@@ -29,7 +29,7 @@ class AuthorizationService:
                 raise NotAllowedToRequestError(personal_id_type)
 
     def validate_allowed_to_receive(
-        self, organization_id: Oin, personal_id_type: PersonalIdType
+        self, organization_id: ExternalId, personal_id_type: PersonalIdType
     ) -> None:
         with self.db.get_db_session() as session:
             org_repo = session.get_repository(OrganizationRepository)

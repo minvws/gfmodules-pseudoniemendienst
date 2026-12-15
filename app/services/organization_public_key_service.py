@@ -15,7 +15,8 @@ from gfprsshared.exceptions.registration import (
     InvalidJwsError,
     PublicKeyNotFoundError,
 )
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId
+from gfprsshared.models.identifier_type import IdentifierType
 from gfprsshared.utils.datetime import now_utc
 from jwcrypto.common import base64url_decode
 from jwcrypto.jwk import JWK
@@ -28,9 +29,6 @@ from app.db.repositories.organization_public_key_repository import (
 )
 from app.db.repositories.organization_repository import OrganizationRepository
 from app.logging.events import Log
-from app.models.external_id import ExternalId
-from app.models.identifier_type import IdentifierType
-from app.utils.datetime import now_utc
 
 logger = logging.getLogger(__name__)
 

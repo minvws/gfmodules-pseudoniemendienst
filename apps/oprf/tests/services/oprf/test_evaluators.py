@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 import pyoprf
 import pytest
 from gfprsshared.exceptions.access import RecipientNotFoundError
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId, RecipientOrganization
 
 from app.db.models.hsm_key_versions import HsmKeyVersionEntity
 from app.db.models.organization import OrganizationEntity
@@ -15,16 +15,24 @@ from app.services.oprf.evaluators import (
     OprfHsmKeyLabel,
 )
 
+OIN = "00000099000000001000"
 
-def test_label_str_should_format_correctly(valid_organization_id: Oin) -> None:
-    label = OprfHsmKeyLabel(oin=valid_organization_id, version=1)
+# The same OIN organization in each of its forms
+SAME_OIN: list[ExternalId] = [
+    ExternalId(f"oin:{OIN}"),
+    RecipientOrganization(f"oin:{OIN}"),
+]
 
-    assert str(label) == f"oin-{valid_organization_id.value}-oprf-v1"
+
+def test_label_str_should_format_correctly(valid_organization_id: ExternalId) -> None:
+    label = OprfHsmKeyLabel(organization=valid_organization_id, version=1)
+
+    assert str(label) == f"oin-{valid_organization_id.identifier}-oprf-v1"
 
 
 def test_local_oprf_evaluator_evaluate_should_return_dict_with_version_1(
     local_oprf_evaluator: LocalOprfEvaluator,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     data = b"data to evaluate"
     _factor, input = pyoprf.blind(data)
@@ -38,7 +46,7 @@ def test_local_oprf_evaluator_evaluate_should_return_dict_with_version_1(
 
 def test_local_oprf_evaluator_destroy_should_return_false(
     local_oprf_evaluator: LocalOprfEvaluator,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     assert local_oprf_evaluator.destroy(valid_organization_id, 1) is False
 
@@ -124,7 +132,7 @@ def test_hsm_oprf_evaluator_evaluate_should_generate_key_when_not_found(
 def test_hsm_oprf_evaluator_destroy_should_call_client(
     mock_destroy_if_present: MagicMock,
     hsm_oprf_evaluator: HsmOprfEvaluator,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> None:
     mock_destroy_if_present.return_value = True
 
@@ -132,7 +140,7 @@ def test_hsm_oprf_evaluator_destroy_should_call_client(
 
     assert result is True
     mock_destroy_if_present.assert_called_once_with(
-        f"oin-{valid_organization_id.value}-oprf-v1"
+        f"oin-{valid_organization_id.identifier}-oprf-v1"
     )
 
 
@@ -140,7 +148,22 @@ def test_hsm_oprf_evaluator_destroy_should_call_client(
 def test_hsm_oprf_evaluator_evaluate_should_raise_when_org_not_found(
     mock_oprf_evaluate: MagicMock,
     hsm_oprf_evaluator: HsmOprfEvaluator,
-    valid_organization_id_2: Oin,
+    valid_organization_id_2: ExternalId,
 ) -> None:
     with pytest.raises(RecipientNotFoundError):
         hsm_oprf_evaluator.evaluate(valid_organization_id_2, b"test_blinded")
+
+
+@pytest.mark.parametrize("organization", SAME_OIN)
+def test_label_of_an_oin_is_unchanged(organization: ExternalId) -> None:
+    # The label of the HSM keys that exist already
+    assert str(OprfHsmKeyLabel(organization, 3)) == f"oin-{OIN}-oprf-v3"
+
+
+@pytest.mark.parametrize("identifier_type", ["ura", "kvk"])
+def test_label_of_other_types_carries_their_type(identifier_type: str) -> None:
+    organization = ExternalId(f"{identifier_type}:12345678")
+
+    assert (
+        str(OprfHsmKeyLabel(organization, 1)) == f"{identifier_type}-12345678-oprf-v1"
+    )

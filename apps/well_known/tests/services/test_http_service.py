@@ -6,7 +6,6 @@ from requests import ConnectionError, Response, Timeout
 from app.services.http_service import HttpService
 
 
-#
 def test_do_request_should_succeed(
     http_service: HttpService, monkeypatch: pytest.MonkeyPatch
 ) -> None:

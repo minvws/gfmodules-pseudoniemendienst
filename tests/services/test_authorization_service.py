@@ -5,7 +5,9 @@ from gfprsshared.exceptions.access import (
     OrganizationNotRegisteredError,
     RecipientNotFoundError,
 )
-from app.models.external_id import ExternalId
+from gfprsshared.models.external_id import ExternalId
+
+from app.db.models.organization import OrganizationEntity
 from app.services.authorization_service import AuthorizationService
 
 

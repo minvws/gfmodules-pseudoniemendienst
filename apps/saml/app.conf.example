@@ -1,0 +1,48 @@
+[app]
+loglevel=debug
+
+[logging]
+# Syslog server as host:port (UDP), empty logs to stdout only
+syslog_path=
+# Streams sent to syslog: app, siem, public_inspect, debug
+syslog_streams=app,siem,public_inspect
+# Name of this application in every log record
+application_id=pseudoniemendienst-saml
+# Streams printed to stdout: app, siem, debug
+console_streams=debug
+# Include tracebacks in logs
+include_traces=True
+# Log every request
+access_logs=True
+# Log an error when X-GF-Correlation-ID is missing
+correlation_id_expected=False
+# Take the client ip from X-Forwarded-For, only enable behind a trusted proxy
+trust_forwarded_for=False
+
+[uvicorn]
+swagger_enabled = True
+docs_url = /docs
+redoc_url = /redocs
+host = 0.0.0.0
+port = 6506
+
+use_ssl = False
+ssl_base_dir = secrets/ssl
+ssl_cert_file = server.cert
+ssl_key_file = server.key
+# The root path if behind a proxy
+root_path =
+
+[saml_service]
+# Base URL of the internal PRS-SAML service; required for this application
+url=http://localhost:8504
+timeout=5
+# Leave mTLS unset for plain HTTP in local development.
+# cert_file=secrets/prs-saml/client.crt
+# key_file=secrets/prs-saml/client.key
+# ca_cert_file=secrets/prs-saml/ca.crt
+
+[authorization_headers]
+# space separated list of expected audiences, one should be present in the authorization authorization header
+# usually the value is the domain of the running application
+expected_audiences = https://localhost:6506

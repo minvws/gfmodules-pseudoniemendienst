@@ -2,11 +2,10 @@ import base64
 from unittest.mock import MagicMock, patch
 
 import pytest
-from gfprsshared.models.oin import Oin
+from gfprsshared.crypto.hkdf import hkdf_derive
+from gfprsshared.models.external_id import ExternalId, RecipientOrganization
 from requests.exceptions import ConnectionError, HTTPError
 
-from app.models.external_id import ExternalId, RecipientOrganization
-from app.services.hkdf import hkdf_derive
 from app.services.hsm.client import HsmKeyNotFound
 from app.services.reversible.keys import (
     HsmReversibleKeyOperations,

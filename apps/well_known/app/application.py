@@ -64,7 +64,6 @@ def setup_logging() -> None:
 
 @asynccontextmanager
 async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
-    config = get_config()
     async with gflog.lifespan_logging(
         logger,
         version="unknown",

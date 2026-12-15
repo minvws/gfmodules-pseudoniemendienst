@@ -10,7 +10,7 @@ from gfprsshared.exceptions.access import (
 )
 from gfprsshared.exceptions.pseudonym import PseudonymOperationError
 from gfprsshared.models.auth.context import AuthContext
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId
 
 from app.logging.events import Log
 from app.logging.exchange_audit import ExchangeAudit
@@ -21,7 +21,7 @@ def authorize_exchange(
     logger: logging.Logger,
     authorization_service: AuthorizationService,
     auth: AuthContext,
-    recipient: Oin,
+    recipient: ExternalId,
     personal_id_type: PersonalIdType,
     operation: str,
 ) -> None:

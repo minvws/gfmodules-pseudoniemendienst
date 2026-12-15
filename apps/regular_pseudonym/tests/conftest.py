@@ -17,7 +17,7 @@ from gfmodules.logging.testing import reset_for_tests
 from gfprsshared.enums.personal_id_type import PersonalIdType
 from gfprsshared.models.auth.data import AuthorizationScope
 from gfprsshared.models.auth.headers import AuthHeaders
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId
 from gfprsshared.models.personal_id import PersonalId
 from jwcrypto import jwe, jws
 from jwcrypto.jwk import JWK
@@ -248,7 +248,7 @@ def organization_public_key_service(database: Database) -> OrganizationPublicKey
 
 
 @pytest.fixture(scope="session")
-def irreversible_key_label(valid_organization_id: Oin) -> IrreversibleKeyLabel:
+def irreversible_key_label(valid_organization_id: ExternalId) -> IrreversibleKeyLabel:
     return IrreversibleKeyLabel(valid_organization_id, 1)
 
 
@@ -326,8 +326,8 @@ def local_reversible_pseudonym_service(
 
 @pytest.fixture(scope="session")
 def auth_headers(
-    valid_organization_id: Oin,
-    valid_client_organization_id: Oin,
+    valid_organization_id: ExternalId,
+    valid_client_organization_id: ExternalId,
     valid_client_common_name: str,
     expected_audiences: list[str],
 ) -> AuthHeaders:
@@ -427,18 +427,18 @@ def client(app: FastAPI) -> TestClient:
 
 
 @pytest.fixture(scope="session")
-def valid_organization_id() -> Oin:
-    return Oin("00000099000000002000")
+def valid_organization_id() -> ExternalId:
+    return ExternalId("oin:00000099000000002000")
 
 
 @pytest.fixture(scope="session")
-def valid_organization_id_2() -> Oin:
-    return Oin("00000099000000003000")
+def valid_organization_id_2() -> ExternalId:
+    return ExternalId("oin:00000099000000003000")
 
 
 @pytest.fixture(scope="session")
-def valid_client_organization_id() -> Oin:
-    return Oin("00000099000000001000")
+def valid_client_organization_id() -> ExternalId:
+    return ExternalId("oin:00000099000000001000")
 
 
 @pytest.fixture(scope="session")
@@ -461,13 +461,13 @@ ALL_SCOPES = " ".join(scope.value for scope in AuthorizationScope)
 
 @pytest.fixture
 def valid_headers(
-    valid_organization_id: Oin,
-    valid_client_organization_id: Oin,
+    valid_organization_id: ExternalId,
+    valid_client_organization_id: ExternalId,
     valid_client_common_name: str,
 ) -> dict[str, str]:
     return {
-        "x-gf-sub": valid_organization_id.value,
-        "x-gf-act-sub": valid_client_organization_id.value,
+        "x-gf-sub": valid_organization_id.identifier,
+        "x-gf-act-sub": valid_client_organization_id.identifier,
         "x-gf-act-cn": valid_client_common_name,
         "x-gf-audience": "prs.service",
         "x-gf-scope": ALL_SCOPES,
@@ -486,7 +486,7 @@ def personal_id_types(
 @pytest.fixture
 def persisted_organization_2(
     db_session: DbSession,
-    valid_organization_id_2: Oin,
+    valid_organization_id_2: ExternalId,
 ) -> OrganizationEntity:
     return create_organization(db_session, valid_organization_id_2)
 
@@ -494,13 +494,13 @@ def persisted_organization_2(
 @pytest.fixture
 def persisted_organization(
     db_session: DbSession,
-    valid_organization_id: Oin,
+    valid_organization_id: ExternalId,
 ) -> OrganizationEntity:
     return create_organization(db_session, valid_organization_id)
 
 
 @pytest.fixture
-def org_without_key_versions(valid_organization_id_2: Oin) -> OrganizationEntity:
+def org_without_key_versions(valid_organization_id_2: ExternalId) -> OrganizationEntity:
     return OrganizationEntity(
         external_id=valid_organization_id_2,
         name="test_org_no_versions",
@@ -509,7 +509,7 @@ def org_without_key_versions(valid_organization_id_2: Oin) -> OrganizationEntity
 
 @pytest.fixture
 def org_with_irreversible_pseudonym_type(
-    valid_organization_id_2: Oin, db_session: DbSession
+    valid_organization_id_2: ExternalId, db_session: DbSession
 ) -> OrganizationEntity:
     personal_ids = personal_id_types(
         db_session, [PersonalIdType.IRREVERSIBLE_PSEUDONYM]
@@ -529,7 +529,7 @@ def org_with_irreversible_pseudonym_type(
 
 @pytest.fixture
 def org_with_reversible_pseudonym_type(
-    valid_organization_id_2: Oin, db_session: DbSession
+    valid_organization_id_2: ExternalId, db_session: DbSession
 ) -> OrganizationEntity:
     personal_ids = personal_id_types(db_session, [PersonalIdType.REVERSIBLE_PSEUDONYM])
     new_org = OrganizationEntity(
@@ -546,7 +546,7 @@ def org_with_reversible_pseudonym_type(
 
 @pytest.fixture
 def org_with_personal_id_type(
-    valid_organization_id_2: Oin, db_session: DbSession
+    valid_organization_id_2: ExternalId, db_session: DbSession
 ) -> OrganizationEntity:
     personal_ids = personal_id_types(db_session, [PersonalIdType.PERSONAL_ID])
     new_org = OrganizationEntity(
@@ -564,11 +564,12 @@ def org_with_personal_id_type(
 
 def create_organization(
     db_session: DbSession,
-    external_id: Oin,
+    external_id: ExternalId,
 ) -> OrganizationEntity:
+    external_id = ExternalId.with_oin_fallback(external_id)
     org = (
         db_session.session.query(OrganizationEntity)
-        .filter(OrganizationEntity.external_id == external_id.value)
+        .filter(OrganizationEntity.external_id == external_id)
         .first()
     )
     if org:
@@ -606,14 +607,14 @@ def generate_rsa_keypair() -> tuple[str, str]:
 
 def create_signed_jws(
     private_key_pem: str,
-    oin: Oin,
+    organization: ExternalId,
     algorithm: str = "RS256",
+    claim: str = "sub",
 ) -> str:
+    """Signs the key registration JWS, naming the organization in `sub`, or in the legacy `oin` claim (bare OIN)."""
     key = JWK.from_pem(private_key_pem.encode())
-    claims = {
-        "iat": int(datetime.now(UTC).timestamp()),
-        "oin": oin.value,
-    }
+    claims: dict[str, Any] = {"iat": int(datetime.now(UTC).timestamp())}
+    claims[claim] = organization.identifier if claim == "oin" else organization.value
     header = {"alg": algorithm, "jwk": key.export_public(as_dict=True)}
 
     token = JWT(header=header, claims=claims)

@@ -2,12 +2,10 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from gfprsshared.models.auth.data import AuthorizationScope
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId
 from starlette.testclient import TestClient
 
 from app.db.models.organization import OrganizationEntity
-from app.models.auth.data import AuthorizationScope
-from app.models.external_id import ExternalId
 
 
 @pytest.fixture

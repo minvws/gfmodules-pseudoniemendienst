@@ -11,7 +11,7 @@ from gfprsshared.exceptions.pseudonym import (
     HsmUnreachableError,
     NoActiveKeyVersionError,
 )
-from gfprsshared.models.oin import Oin, RecipientOrganizationOin
+from gfprsshared.models.external_id import ExternalId, RecipientOrganization
 from gfprsshared.models.personal_id import PersonalId
 from gfprsshared.models.pseudonym_subject import pseudonym_subject
 from gfprsshared.utils.datetime import now_utc
@@ -20,14 +20,6 @@ from requests.exceptions import ConnectionError
 from app.db.models.hsm_key_versions import HsmKeyVersionEntity
 from app.db.models.organization import OrganizationEntity
 from app.db.session import DbSession
-from app.enums.pseudonym_error_type import PseudonymErrorType
-from app.exceptions.pseudonym import (
-    CryptoFailureError,
-    HsmUnreachableError,
-    NoActiveKeyVersionError,
-)
-from app.models.external_id import ExternalId, RecipientOrganization
-from app.models.personal_id import PersonalId
 from app.services.hsm_key_version_service import HsmKeyVersionService
 from app.services.irreversible.keys import LocalIrreversibleKeyOperations
 from app.services.irreversible.service import (

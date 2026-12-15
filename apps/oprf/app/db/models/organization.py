@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId
 from sqlalchemy import Index, String, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -13,7 +13,7 @@ from app.db.models.base import (
     organization_receive_personal_id_types,
     organization_request_personal_id_types,
 )
-from app.db.types.oin import OinType
+from app.db.types.external_id import ExternalIdType
 
 if TYPE_CHECKING:
     from app.db.models.certificate import CertificateEntity
@@ -36,9 +36,8 @@ class OrganizationEntity(Base, WithUUID, WithTimestamps):
         {"schema": "admin"},
     )
 
-    # This is currently pinned to the OIN TYPE. But it's likely that in the future we also
-    # need to support additional external_id types.
-    external_id: Mapped[Oin] = mapped_column(OinType)
+    # An OIN, URA or KVK number prefixed with its type (oin:<OIN>)
+    external_id: Mapped[ExternalId] = mapped_column(ExternalIdType)
     name: Mapped[str] = mapped_column(String)
 
     clients: Mapped[list[ClientEntity]] = relationship(

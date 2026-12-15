@@ -1,9 +1,8 @@
 from gfmodules.logging.testing import capture_records
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId
 from starlette.testclient import TestClient
 
 from app.logging.events import Log
-from app.models.external_id import ExternalId
 
 OPRF_BODY = {
     "encryptedPersonalId": "Zm9v",

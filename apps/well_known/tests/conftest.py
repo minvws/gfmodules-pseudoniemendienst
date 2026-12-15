@@ -94,9 +94,7 @@ def hsm_client(http_service: HttpService) -> HsmClient:
 
 
 @pytest.fixture
-def app(
-    tmp_path: Path, jwt_signing_service: JwtSigningService
-) -> FastAPI:
+def app(tmp_path: Path, jwt_signing_service: JwtSigningService) -> FastAPI:
     private_key_pem, _ = generate_rsa_keypair()
     key_file = tmp_path / "jwt-signing-test.pem"
     key_file.write_text(private_key_pem)

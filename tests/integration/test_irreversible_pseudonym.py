@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from gfprsshared.enums.personal_id_type import PersonalIdType
 from gfprsshared.models.auth.data import AuthorizationScope
-from gfprsshared.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId
 from gfprsshared.models.personal_id import PersonalId
 from sqlalchemy import select
 from starlette.testclient import TestClient
@@ -21,10 +21,6 @@ from app.db.models.hsm_key_versions import HsmKeyVersionEntity
 from app.db.models.organization import OrganizationEntity
 from app.db.models.personal_id_type import PersonalIdTypeEntity
 from app.db.session import DbSession
-from app.enums.personal_id_type import PersonalIdType
-from app.models.auth.data import AuthorizationScope
-from app.models.external_id import ExternalId
-from app.models.personal_id import PersonalId
 from app.services.hsm_key_version_service import HsmKeyVersionService
 from app.services.jwt_signer import JwtSigningService
 from app.services.organization_public_key_service import OrganizationPublicKeyService
