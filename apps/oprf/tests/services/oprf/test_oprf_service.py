@@ -41,14 +41,21 @@ def test_eval_blind_should_return_jwe_with_versions(
     hsm_oprf_evaluator: HsmOprfEvaluator,
     blind_request: BlindRequest,
     valid_organization_id: ExternalId,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_oprf_evaluator.evaluate = MagicMock(  # type: ignore
-        return_value={1: b"eval_result"}
+    monkeypatch.setattr(
+        hsm_oprf_evaluator,
+        "evaluate",
+        MagicMock(return_value={1: b"eval_result"}),
     )
 
-    # Mock the build method directly on the service's internal jwe_token_service
-    oprf_service._OprfService__jwe_token_service.build = MagicMock(  # type: ignore
-        return_value="test.jwe.token"
+    # Mock the build method directly on the service's internal jwe_token_service.
+    # OprfService creates its own JweTokenService when none is injected, so this is
+    # NOT the jwe_token_service fixture instance.
+    monkeypatch.setattr(
+        oprf_service._OprfService__jwe_token_service,  # type: ignore[attr-defined]
+        "build",
+        MagicMock(return_value="test.jwe.token"),
     )
 
     pub_key = jwk.JWK(kty="RSA", n="test", e="AQAB")
@@ -91,9 +98,12 @@ def test_eval_blind_should_raise_when_hsm_unreachable(
     oprf_service: OprfService,
     hsm_oprf_evaluator: HsmOprfEvaluator,
     blind_request: BlindRequest,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_oprf_evaluator.evaluate = MagicMock(  # type: ignore
-        side_effect=ConnectionError("Connection failed")
+    monkeypatch.setattr(
+        hsm_oprf_evaluator,
+        "evaluate",
+        MagicMock(side_effect=ConnectionError("Connection failed")),
     )
     pub_key = jwk.JWK(kty="RSA", n="test", e="AQAB")
 
@@ -107,9 +117,12 @@ def test_eval_blind_should_raise_when_hsm_key_not_found(
     oprf_service: OprfService,
     hsm_oprf_evaluator: HsmOprfEvaluator,
     blind_request: BlindRequest,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_oprf_evaluator.evaluate = MagicMock(  # type: ignore
-        side_effect=HsmKeyNotFound("Key not found")
+    monkeypatch.setattr(
+        hsm_oprf_evaluator,
+        "evaluate",
+        MagicMock(side_effect=HsmKeyNotFound("Key not found")),
     )
 
     pub_key = jwk.JWK(kty="RSA", n="test", e="AQAB")
@@ -123,8 +136,13 @@ def test_eval_blind_should_raise_when_no_active_versions(
     oprf_service: OprfService,
     hsm_oprf_evaluator: HsmOprfEvaluator,
     blind_request: BlindRequest,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_oprf_evaluator.evaluate = MagicMock(return_value={})  # type: ignore
+    monkeypatch.setattr(
+        hsm_oprf_evaluator,
+        "evaluate",
+        MagicMock(return_value={}),
+    )
     pub_key = jwk.JWK(kty="RSA", n="test", e="AQAB")
 
     with pytest.raises(RecipientNotFoundError):
@@ -164,13 +182,16 @@ def test_eval_blind_should_pass_through_app_errors(
     oprf_service: OprfService,
     blind_request: BlindRequest,
     hsm_oprf_evaluator: HsmOprfEvaluator,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Unhappy flow: App errors (like RecipientNotFoundError) pass through unwrapped."""
     key = jwk.JWK(generate="oct")
 
     # Mock the evaluator to raise RecipientNotFoundError
-    hsm_oprf_evaluator.evaluate = MagicMock(  # type: ignore
-        side_effect=RecipientNotFoundError()
+    monkeypatch.setattr(
+        hsm_oprf_evaluator,
+        "evaluate",
+        MagicMock(side_effect=RecipientNotFoundError()),
     )
 
     with pytest.raises(RecipientNotFoundError):
@@ -192,14 +213,17 @@ def test_eval_blind_should_convert_hsm_failures_to_pseudonym_errors(
     hsm_oprf_evaluator: HsmOprfEvaluator,
     failure: Exception,
     expected_error: type[Exception],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Unhappy flow: HSM failures are converted to appropriate PseudonymOperationError subclasses."""
 
     key = jwk.JWK(generate="oct")
 
     # Mock the evaluator to raise the failure
-    hsm_oprf_evaluator.evaluate = MagicMock(  # type: ignore
-        side_effect=failure
+    monkeypatch.setattr(
+        hsm_oprf_evaluator,
+        "evaluate",
+        MagicMock(side_effect=failure),
     )
 
     with pytest.raises(expected_error):

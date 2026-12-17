@@ -9,8 +9,12 @@ from app.services.hsm.client import HsmClient, HsmKeyExists, HsmKeyNotFound
 
 
 @patch("app.services.hsm.client.HttpService")
-def test_post_should_succeed(mock_http_class: MagicMock, hsm_client: HsmClient) -> None:
-    hsm_client._http = mock_http_class.return_value
+def test_post_should_succeed(
+    mock_http_class: MagicMock,
+    hsm_client: HsmClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(hsm_client, "_http", mock_http_class.return_value)
 
     mock_response: MagicMock = MagicMock(spec=Response)
     mock_response.status_code = 200
@@ -28,9 +32,12 @@ def test_post_should_succeed(mock_http_class: MagicMock, hsm_client: HsmClient) 
 @patch("app.services.hsm.client.HttpService")
 @pytest.mark.parametrize("exception", [ConnectionError(), Timeout()])
 def test_post_should_raise_when_hsm_unreachable(
-    mock_http_class: MagicMock, hsm_client: HsmClient, exception: Exception
+    mock_http_class: MagicMock,
+    hsm_client: HsmClient,
+    exception: Exception,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_client._http = mock_http_class.return_value
+    monkeypatch.setattr(hsm_client, "_http", mock_http_class.return_value)
     mock_http_class.return_value.do_request.side_effect = exception
 
     with pytest.raises(type(exception)):
@@ -39,9 +46,11 @@ def test_post_should_raise_when_hsm_unreachable(
 
 @patch("app.services.hsm.client.HttpService")
 def test_post_should_raise_http_error(
-    mock_http_class: MagicMock, hsm_client: HsmClient
+    mock_http_class: MagicMock,
+    hsm_client: HsmClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_client._http = mock_http_class.return_value
+    monkeypatch.setattr(hsm_client, "_http", mock_http_class.return_value)
 
     mock_response: MagicMock = MagicMock(spec=Response)
     mock_response.status_code = 500
@@ -54,9 +63,11 @@ def test_post_should_raise_http_error(
 
 @patch("app.services.hsm.client.HttpService")
 def test_generate_should_succeed(
-    mock_http_class: MagicMock, hsm_client: HsmClient
+    mock_http_class: MagicMock,
+    hsm_client: HsmClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_client._http = mock_http_class.return_value
+    monkeypatch.setattr(hsm_client, "_http", mock_http_class.return_value)
 
     mock_response: MagicMock = MagicMock(spec=Response)
     mock_response.status_code = 200
@@ -70,9 +81,11 @@ def test_generate_should_succeed(
 
 @patch("app.services.hsm.client.HttpService")
 def test_generate_should_return_false_when_key_exists(
-    mock_http_class: MagicMock, hsm_client: HsmClient
+    mock_http_class: MagicMock,
+    hsm_client: HsmClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_client._http = mock_http_class.return_value
+    monkeypatch.setattr(hsm_client, "_http", mock_http_class.return_value)
 
     mock_http_class.return_value.do_request.side_effect = HsmKeyExists(
         "Object already exists"
@@ -85,9 +98,11 @@ def test_generate_should_return_false_when_key_exists(
 
 @patch("app.services.hsm.client.HttpService")
 def test_generate_should_raise_when_no_result_in_response(
-    mock_http_class: MagicMock, hsm_client: HsmClient
+    mock_http_class: MagicMock,
+    hsm_client: HsmClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_client._http = mock_http_class.return_value
+    monkeypatch.setattr(hsm_client, "_http", mock_http_class.return_value)
 
     mock_response: MagicMock = MagicMock(spec=Response)
     mock_response.status_code = 200
@@ -100,9 +115,11 @@ def test_generate_should_raise_when_no_result_in_response(
 
 @patch("app.services.hsm.client.HttpService")
 def test_generate_should_raise_when_post_fails(
-    mock_http_class: MagicMock, hsm_client: HsmClient
+    mock_http_class: MagicMock,
+    hsm_client: HsmClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_client._http = mock_http_class.return_value
+    monkeypatch.setattr(hsm_client, "_http", mock_http_class.return_value)
 
     mock_http_class.return_value.do_request.side_effect = HsmKeyNotFound("No such key")
 
@@ -112,9 +129,11 @@ def test_generate_should_raise_when_post_fails(
 
 @patch("app.services.hsm.client.HttpService")
 def test_label_exists_should_return_true_when_label_exists(
-    mock_http_class: MagicMock, hsm_client: HsmClient
+    mock_http_class: MagicMock,
+    hsm_client: HsmClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_client._http = mock_http_class.return_value
+    monkeypatch.setattr(hsm_client, "_http", mock_http_class.return_value)
 
     mock_response: MagicMock = MagicMock(spec=Response)
     mock_response.status_code = 200
@@ -128,9 +147,11 @@ def test_label_exists_should_return_true_when_label_exists(
 
 @patch("app.services.hsm.client.HttpService")
 def test_label_exists_should_return_false_when_label_not_exists(
-    mock_http_class: MagicMock, hsm_client: HsmClient
+    mock_http_class: MagicMock,
+    hsm_client: HsmClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_client._http = mock_http_class.return_value
+    monkeypatch.setattr(hsm_client, "_http", mock_http_class.return_value)
 
     mock_response: MagicMock = MagicMock(spec=Response)
     mock_response.status_code = 200
@@ -144,9 +165,11 @@ def test_label_exists_should_return_false_when_label_not_exists(
 
 @patch("app.services.hsm.client.HttpService")
 def test_label_exists_should_return_false_when_objects_missing(
-    mock_http_class: MagicMock, hsm_client: HsmClient
+    mock_http_class: MagicMock,
+    hsm_client: HsmClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_client._http = mock_http_class.return_value
+    monkeypatch.setattr(hsm_client, "_http", mock_http_class.return_value)
 
     mock_response: MagicMock = MagicMock(spec=Response)
     mock_response.status_code = 200
@@ -160,9 +183,11 @@ def test_label_exists_should_return_false_when_objects_missing(
 
 @patch("app.services.hsm.client.HttpService")
 def test_label_exists_should_raise_when_post_fails(
-    mock_http_class: MagicMock, hsm_client: HsmClient
+    mock_http_class: MagicMock,
+    hsm_client: HsmClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_client._http = mock_http_class.return_value
+    monkeypatch.setattr(hsm_client, "_http", mock_http_class.return_value)
 
     mock_http_class.return_value.do_request.side_effect = HsmKeyNotFound("No such key")
 
@@ -172,9 +197,11 @@ def test_label_exists_should_raise_when_post_fails(
 
 @patch("app.services.hsm.client.HttpService")
 def test_destroy_if_present_should_return_true_when_label_exists(
-    mock_http_class: MagicMock, hsm_client: HsmClient
+    mock_http_class: MagicMock,
+    hsm_client: HsmClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_client._http = mock_http_class.return_value
+    monkeypatch.setattr(hsm_client, "_http", mock_http_class.return_value)
 
     mock_response_exists: MagicMock = MagicMock(spec=Response)
     mock_response_exists.status_code = 200
@@ -197,9 +224,11 @@ def test_destroy_if_present_should_return_true_when_label_exists(
 
 @patch("app.services.hsm.client.HttpService")
 def test_destroy_if_present_should_return_false_when_label_not_exists(
-    mock_http_class: MagicMock, hsm_client: HsmClient
+    mock_http_class: MagicMock,
+    hsm_client: HsmClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_client._http = mock_http_class.return_value
+    monkeypatch.setattr(hsm_client, "_http", mock_http_class.return_value)
 
     mock_response: MagicMock = MagicMock(spec=Response)
     mock_response.status_code = 200
@@ -214,9 +243,11 @@ def test_destroy_if_present_should_return_false_when_label_not_exists(
 
 @patch("app.services.hsm.client.HttpService")
 def test_destroy_if_present_should_raise_when_destroy_fails(
-    mock_http_class: MagicMock, hsm_client: HsmClient
+    mock_http_class: MagicMock,
+    hsm_client: HsmClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_client._http = mock_http_class.return_value
+    monkeypatch.setattr(hsm_client, "_http", mock_http_class.return_value)
 
     mock_response_exists: MagicMock = MagicMock(spec=Response)
     mock_response_exists.status_code = 200
@@ -233,9 +264,11 @@ def test_destroy_if_present_should_raise_when_destroy_fails(
 
 @patch("app.services.hsm.client.HttpService")
 def test_oprf_evaluate_should_succeed(
-    mock_http_class: MagicMock, hsm_client: HsmClient
+    mock_http_class: MagicMock,
+    hsm_client: HsmClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_client._http = mock_http_class.return_value
+    monkeypatch.setattr(hsm_client, "_http", mock_http_class.return_value)
 
     blinded_input = b"test_blinded"
     expected_output = b"evaluated"
@@ -254,9 +287,11 @@ def test_oprf_evaluate_should_succeed(
 
 @patch("app.services.hsm.client.HttpService")
 def test_oprf_evaluate_should_raise_when_post_fails(
-    mock_http_class: MagicMock, hsm_client: HsmClient
+    mock_http_class: MagicMock,
+    hsm_client: HsmClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_client._http = mock_http_class.return_value
+    monkeypatch.setattr(hsm_client, "_http", mock_http_class.return_value)
 
     mock_http_class.return_value.do_request.side_effect = HsmKeyNotFound("No such key")
 
@@ -265,8 +300,12 @@ def test_oprf_evaluate_should_raise_when_post_fails(
 
 
 @patch("app.services.hsm.client.HttpService")
-def test_hmac_should_succeed(mock_http_class: MagicMock, hsm_client: HsmClient) -> None:
-    hsm_client._http = mock_http_class.return_value
+def test_hmac_should_succeed(
+    mock_http_class: MagicMock,
+    hsm_client: HsmClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(hsm_client, "_http", mock_http_class.return_value)
 
     input_data = b"test_data"
     expected_output = b"signed"
@@ -285,9 +324,11 @@ def test_hmac_should_succeed(mock_http_class: MagicMock, hsm_client: HsmClient) 
 
 @patch("app.services.hsm.client.HttpService")
 def test_hmac_should_raise_when_post_fails(
-    mock_http_class: MagicMock, hsm_client: HsmClient
+    mock_http_class: MagicMock,
+    hsm_client: HsmClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_client._http = mock_http_class.return_value
+    monkeypatch.setattr(hsm_client, "_http", mock_http_class.return_value)
 
     mock_http_class.return_value.do_request.side_effect = HsmKeyNotFound("No such key")
 
@@ -297,9 +338,11 @@ def test_hmac_should_raise_when_post_fails(
 
 @patch("app.services.hsm.client.HttpService")
 def test_encrypt_should_succeed(
-    mock_http_class: MagicMock, hsm_client: HsmClient
+    mock_http_class: MagicMock,
+    hsm_client: HsmClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_client._http = mock_http_class.return_value
+    monkeypatch.setattr(hsm_client, "_http", mock_http_class.return_value)
 
     input_data = b"test_data"
     iv = b"test_iv"
@@ -319,9 +362,11 @@ def test_encrypt_should_succeed(
 
 @patch("app.services.hsm.client.HttpService")
 def test_encrypt_should_raise_when_post_fails(
-    mock_http_class: MagicMock, hsm_client: HsmClient
+    mock_http_class: MagicMock,
+    hsm_client: HsmClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_client._http = mock_http_class.return_value
+    monkeypatch.setattr(hsm_client, "_http", mock_http_class.return_value)
 
     mock_http_class.return_value.do_request.side_effect = HsmKeyNotFound("No such key")
 
@@ -331,9 +376,11 @@ def test_encrypt_should_raise_when_post_fails(
 
 @patch("app.services.hsm.client.HttpService")
 def test_decrypt_should_succeed(
-    mock_http_class: MagicMock, hsm_client: HsmClient
+    mock_http_class: MagicMock,
+    hsm_client: HsmClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_client._http = mock_http_class.return_value
+    monkeypatch.setattr(hsm_client, "_http", mock_http_class.return_value)
 
     input_data = b"test_data"
     iv = b"test_iv"
@@ -353,9 +400,11 @@ def test_decrypt_should_succeed(
 
 @patch("app.services.hsm.client.HttpService")
 def test_decrypt_should_raise_when_post_fails(
-    mock_http_class: MagicMock, hsm_client: HsmClient
+    mock_http_class: MagicMock,
+    hsm_client: HsmClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    hsm_client._http = mock_http_class.return_value
+    monkeypatch.setattr(hsm_client, "_http", mock_http_class.return_value)
 
     mock_http_class.return_value.do_request.side_effect = HsmKeyNotFound("No such key")
 

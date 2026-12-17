@@ -6,19 +6,22 @@ from typing import Any
 
 import gfmodules.logging as gflog
 import uvicorn
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Security
 from fastapi.responses import JSONResponse
 from gfmodules.logging.exceptions import log_unhandled_exception
 from gfmodules.logging.middleware import (
     RequestContextMiddleware,
     restore_request_context,
 )
+from gfprsshared.models.auth.data import AuthorizationScope
 from starlette.requests import Request
 
 from app import container
-from app.auth import get_auth_ctx
+from app.auth import get_auth_ctx, require_scopes
 from app.config import _ENVIRONMENT_CONFIG_PATH_NAME, _PATH, get_config
 from app.logging.events import Log
+from app.routers.administration.hsm_key_version import router as hsm_key_version_router
+from app.routers.administration.key import router as key_router
 from app.routers.default import router as default_router
 from app.routers.errors import (
     install_app_error_handler,
@@ -113,6 +116,23 @@ def setup_fastapi() -> FastAPI:
         fastapi.include_router(router)
 
     fastapi.include_router(exchange_router, dependencies=[Depends(get_auth_ctx)])
+
+    # OAuth protected administration routes
+    administration_routers = [
+        key_router,
+        hsm_key_version_router,
+    ]
+    for router in administration_routers:
+        fastapi.include_router(
+            router,
+            prefix="/administration",
+            dependencies=[
+                Depends(get_auth_ctx),
+                Security(
+                    require_scopes, scopes=[AuthorizationScope.ADMINISTRATION.value]
+                ),
+            ],
+        )
 
     fastapi.add_middleware(RequestContextMiddleware)
 
