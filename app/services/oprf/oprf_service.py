@@ -125,11 +125,12 @@ class OprfService:
         return OprfEvalResult(jwe=jwe, key_versions=tuple(sorted(evals)))
 
     @staticmethod
-    def blind_input(input: str) -> dict[str, str]:
+    def blind_input(input: str | bytes) -> dict[str, str]:
         """
-        Blind an input and returns the blind factor and the blinded input
+        Blind raw bytes or a UTF-8 string and return the factor and blinded input.
         """
-        blind_factor, blinded_input = pyoprf.blind(input.encode("utf-8"))
+        input_bytes = input.encode("utf-8") if isinstance(input, str) else input
+        blind_factor, blinded_input = pyoprf.blind(input_bytes)
         return {
             "blind_factor": base64.urlsafe_b64encode(blind_factor).decode("ascii"),
             "blinded_input": base64.urlsafe_b64encode(blinded_input).decode("ascii"),

@@ -181,6 +181,63 @@ def test_oprf_integration_roundtrip_is_stable_for_same_input(
     assert pseudonym_1 == pseudonym_2
 
 
+def test_test_client_hkdf_roundtrip_matches_independent_client(
+    client: TestClient,
+    oprf_context: OprfIntegrationContext,
+    valid_headers: dict[str, str],
+    app: FastAPI,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    service = OprfService(LocalOprfEvaluator(pyoprf.keygen()))
+    monkeypatch.setitem(
+        app.dependency_overrides, container.get_oprf_service, lambda: service
+    )
+    context = oprf_context
+    blinded = client.post(
+        "/test/oprf/client",
+        json={
+            "personalId": context.personal_identifier,
+            "hkdf": {
+                "recipientOrganization": context.recipient_organization,
+                "recipientScope": context.recipient_scope,
+            },
+        },
+        headers=valid_headers,
+    )
+    assert blinded.status_code == 200
+
+    evaluated = client.post(
+        "/oprf/eval",
+        json={
+            "encryptedPersonalId": blinded.json()["blinded_input"],
+            "recipientOrganization": context.recipient_organization,
+            "recipientScope": context.recipient_scope,
+        },
+        headers=valid_headers,
+    )
+    assert evaluated.status_code == 200
+    received = client.post(
+        "/test/oprf/receiver",
+        json={
+            "blind_factor": blinded.json()["blind_factor"],
+            "jwe": evaluated.json()["jwe"],
+            "priv_key_pem": context.private_key_pem,
+        },
+        headers=valid_headers,
+    )
+    assert received.status_code == 200
+    expected = run_oprf_eval_and_unblind(
+        client=client,
+        private_key_pem=context.private_key_pem,
+        personal_identifier=context.personal_identifier,
+        recipient_organization=context.recipient_organization,
+        recipient_scope=context.recipient_scope,
+        headers=valid_headers,
+    )
+
+    assert received.json()["final_pseudonym"] == expected
+
+
 def test_oprf_eval_success_emits_audit_event(
     client: TestClient,
     oprf_context: OprfIntegrationContext,

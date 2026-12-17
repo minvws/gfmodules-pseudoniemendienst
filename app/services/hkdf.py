@@ -3,8 +3,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 
 def hkdf_derive(master_key: bytes, info: bytes, length: int = 32) -> bytes:
-    """This function is only for local development and tests without HSM.
-    Used by `LocalReversibleKeyOperations` and `LocalIrreversibleKeyOperations`"""
+    """Derive bytes for local key operations and the OPRF test client."""
     hkdf = HKDF(
         algorithm=hashes.SHA256(),
         length=length,

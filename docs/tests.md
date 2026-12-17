@@ -98,14 +98,30 @@ to obtain the pseudonym.
 }
 ```
 
-The request must contain exactly one field, `personalId`. Its value can be any JSON object,
-including nested values. The example follows the
+The request requires `personalId`. Its value can be any JSON object, including nested values.
+The example follows the
 [Identifier data model](https://minvws.github.io/generiekefuncties-docs/en/pseudonymisation.html#identifier).
 The helper supplies no default and does not validate the identifier fields or the BSN.
 
-The helper canonicalizes the object with RFC 8785 (JCS) and blinds those bytes directly.
-For recipient-scoped derivation, use [client-side HKDF preparation](#client-side-hkdf-preparation)
-in place of this step.
+The helper canonicalizes the object with RFC 8785 (JCS). If you omit `hkdf` or set it to `null`,
+the helper blinds the canonical bytes directly.
+
+To match the [client-side HKDF preparation](#client-side-hkdf-preparation), send this body
+to the same endpoint instead:
+
+```json
+{
+  "personalId": {"landCode": "NL", "type": "BSN", "value": "950000012"},
+  "hkdf": {
+    "recipientOrganization": "oin:00000003123456780000",
+    "recipientScope": "nvi"
+  }
+}
+```
+
+The helper applies HKDF-SHA256 with no salt and the UTF-8 string
+`{recipientOrganization}|{recipientScope}|v1` as `info`. It blinds the 32 derived bytes.
+Use exactly the same recipient organization and scope in step 2.
 
 Expect `200 OK`. Save both response fields:
 
@@ -113,7 +129,8 @@ Expect `200 OK`. Save both response fields:
 - `blind_factor` goes to the receiver in step 3.
 
 Expect HTTP `422` if `personalId` is missing, is not an object or cannot be canonicalized.
-Unknown top-level fields also return `422`.
+An `hkdf` object must contain both fields as non-empty strings. Invalid context or unknown
+fields at the top level or inside `hkdf` also return `422`.
 
 ### 2. Evaluate the blinded input
 
@@ -185,9 +202,10 @@ result = {
 print(json.dumps(result))
 ```
 
-Continue with steps 2 and 3 using the two printed values. Direct blinding and HKDF produce
-different pseudonyms for the same identifier. Both can return `200 OK` because `/oprf/eval`
-receives only the blinded input and the recipient context.
+Continue with steps 2 and 3 using the two printed values. The result should match
+`final_pseudonym` from the helper with `hkdf` enabled and the same inputs and server key.
+Direct blinding and HKDF produce different pseudonyms for the same identifier. Both can
+return `200 OK` because `/oprf/eval` receives only the blinded input and the recipient context.
 
 ## Reversible pseudonyms and personal IDs
 

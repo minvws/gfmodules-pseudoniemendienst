@@ -185,6 +185,191 @@ def test_test_oprf_client_blinds_jcs_objects(
     assert actual == expected
 
 
+@pytest.mark.parametrize(
+    "personal_id,recipient_organization,recipient_scope,expected_input_hex",
+    [
+        (
+            {"value": "999990007", "type": "BSN", "landCode": "NL"},
+            "oin:00000099000000001000",
+            "requested-domain",
+            "31b3bbe01543051b0df2fdc82c44455303578c00dfbdeb71abacc509bb2fdf96",
+        ),
+        (
+            {"landCode": "NL", "type": "BSN", "value": "000000012"},
+            "oin:00000099000000001000",
+            "requested-domain",
+            "f00590aab81e8daf0d4659623be73113532e850e35c60d9a3354e684be248da2",
+        ),
+        (
+            {"landCode": "NL", "type": "BSN", "value": "950000012"},
+            "oin:00000099000000003000",
+            "prs-test-recipient",
+            "47cb965da670459eba2a534e8a1175c3e7597fe99b906151b5f2c951b7e63caa",
+        ),
+        (
+            {"landCode": "NL", "type": "BSN", "value": "950000012"},
+            "oin:00000099000000002000",
+            "prs-test-recipient",
+            "a36b6e4350f44de7eafe1eaadfcbec7b31c4c12309f38d79a547845df3751fd5",
+        ),
+        (
+            {"landCode": "NL", "type": "BSN", "value": "950000012"},
+            "oin:00000099000000003000",
+            "other-scope",
+            "4814f5b5b1f0d6e8ef302387664c6b6239c40370518ac1d762e7052197686ba5",
+        ),
+        (
+            {"items": [True, None, 1]},
+            "oin:00000099000000003000",
+            "prs-test-recipient",
+            "b9bb5368204163914a0d4d7db783727d3ee4d1022ae79c91a220c6a2e53bc26c",
+        ),
+        (
+            {"landCode": "NL", "type": "BSN", "value": "950000012"},
+            " receiver-é ",
+            "scope-e\u0301",
+            "c5d1eea1f8bf0471404c576340c075b1b95ca81f24c17176ef82284d010bad78",
+        ),
+    ],
+    ids=[
+        "demo-bsn",
+        "demo-leading-zeros",
+        "recipient",
+        "other-organization",
+        "other-scope",
+        "arbitrary-object",
+        "exact-unicode-context",
+    ],
+)
+def test_test_oprf_client_hkdf_matches_reference_vectors(
+    personal_id: dict[str, Any],
+    recipient_organization: str,
+    recipient_scope: str,
+    expected_input_hex: str,
+    client: TestClient,
+    valid_headers: dict[str, str],
+) -> None:
+    """Use independent HKDF vectors, including the demo web's BSN examples."""
+    response = client.post(
+        "/test/oprf/client",
+        json={
+            "personalId": personal_id,
+            "hkdf": {
+                "recipientOrganization": recipient_organization,
+                "recipientScope": recipient_scope,
+            },
+        },
+        headers=valid_headers,
+    )
+
+    assert response.status_code == 200
+    assert set(response.json()) == {"blind_factor", "blinded_input"}
+    body = response.json()
+    server_key = pyoprf.keygen()
+    actual = pyoprf.unblind(
+        base64.urlsafe_b64decode(body["blind_factor"]),
+        pyoprf.evaluate(server_key, base64.urlsafe_b64decode(body["blinded_input"])),
+    )
+    expected_factor, expected_blind = pyoprf.blind(bytes.fromhex(expected_input_hex))
+    expected = pyoprf.unblind(
+        expected_factor, pyoprf.evaluate(server_key, expected_blind)
+    )
+    assert actual == expected
+
+
+def test_test_oprf_client_null_hkdf_preserves_direct_blinding(
+    client: TestClient,
+    valid_headers: dict[str, str],
+) -> None:
+    response = client.post(
+        "/test/oprf/client",
+        json={"personalId": {"items": [True, None, 1]}, "hkdf": None},
+        headers=valid_headers,
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    server_key = pyoprf.keygen()
+    actual = pyoprf.unblind(
+        base64.urlsafe_b64decode(body["blind_factor"]),
+        pyoprf.evaluate(server_key, base64.urlsafe_b64decode(body["blinded_input"])),
+    )
+    expected_factor, expected_blind = pyoprf.blind(b'{"items":[true,null,1]}')
+    expected = pyoprf.unblind(
+        expected_factor, pyoprf.evaluate(server_key, expected_blind)
+    )
+    assert actual == expected
+
+
+@pytest.mark.parametrize(
+    "hkdf",
+    [
+        {},
+        {"recipientOrganization": "recipient"},
+        {"recipientScope": "scope"},
+        {"recipientOrganization": "", "recipientScope": "scope"},
+        {"recipientOrganization": "recipient", "recipientScope": ""},
+        {"recipientOrganization": 42, "recipientScope": "scope"},
+        {"recipientOrganization": "recipient", "recipientScope": None},
+        {
+            "recipientOrganization": "recipient",
+            "recipientScope": "scope",
+            "unexpected": True,
+        },
+        "invalid",
+        [],
+        True,
+        0,
+    ],
+    ids=[
+        "empty-context",
+        "missing-scope",
+        "missing-organization",
+        "empty-organization",
+        "empty-scope",
+        "non-string-organization",
+        "null-scope",
+        "extra-context-field",
+        "string-context",
+        "array-context",
+        "boolean-context",
+        "numeric-context",
+    ],
+)
+def test_test_oprf_client_rejects_invalid_hkdf_context(
+    hkdf: object,
+    client: TestClient,
+    valid_headers: dict[str, str],
+) -> None:
+    response = client.post(
+        "/test/oprf/client",
+        json={"personalId": {"value": "950000012"}, "hkdf": hkdf},
+        headers=valid_headers,
+    )
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("field", ["recipientOrganization", "recipientScope"])
+def test_test_oprf_client_rejects_non_utf8_hkdf_context(
+    field: str,
+    client: TestClient,
+    valid_headers: dict[str, str],
+) -> None:
+    context = {"recipientOrganization": "recipient", "recipientScope": "scope"}
+    context[field] = "\ud800"
+    response = client.post(
+        "/test/oprf/client",
+        content=json.dumps(
+            {"personalId": {"value": "private-identifier"}, "hkdf": context}
+        ),
+        headers={**valid_headers, "Content-Type": "application/json"},
+    )
+
+    assert response.status_code == 422
+    assert "private-identifier" not in response.text
+
+
 def test_test_oprf_client_requires_personal_id(
     client: TestClient,
     valid_headers: dict[str, str],
