@@ -174,7 +174,7 @@ def test_db_rejections_are_logged_without_the_rejected_value(
         db_session.execute(too_long)
     db_session.rollback()
 
-    for name in ("first", rejected):
+    for name in ("first", "second"):
         db_session.add(OrganizationEntity(external_id=valid_organization_id, name=name))
     with pytest.raises(IntegrityError):
         db_session.commit()
