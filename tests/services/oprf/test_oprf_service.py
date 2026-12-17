@@ -36,6 +36,31 @@ def blind_request(valid_organization_id: ExternalId) -> BlindRequest:
     )
 
 
+@pytest.mark.parametrize(
+    "input,expected_input",
+    [
+        ("patiënt", b"pati\xc3\xabnt"),
+        (b"\x00\xffbinary-input\x80", b"\x00\xffbinary-input\x80"),
+    ],
+    ids=["utf8-string", "raw-bytes"],
+)
+def test_blind_input_preserves_input_bytes(
+    input: str | bytes, expected_input: bytes
+) -> None:
+    blinded = OprfService.blind_input(input)
+    server_key = pyoprf.keygen()
+    actual = pyoprf.unblind(
+        base64.urlsafe_b64decode(blinded["blind_factor"]),
+        pyoprf.evaluate(server_key, base64.urlsafe_b64decode(blinded["blinded_input"])),
+    )
+    expected_factor, expected_blind = pyoprf.blind(expected_input)
+    expected = pyoprf.unblind(
+        expected_factor, pyoprf.evaluate(server_key, expected_blind)
+    )
+
+    assert actual == expected
+
+
 def test_eval_blind_should_return_jwe_with_versions(
     oprf_service: OprfService,
     hsm_oprf_evaluator: HsmOprfEvaluator,
