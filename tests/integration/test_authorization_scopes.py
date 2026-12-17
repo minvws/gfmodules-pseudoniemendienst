@@ -205,8 +205,7 @@ def test_test_routes_are_authenticated_but_not_scoped(
 
     # With valid headers (including x-gf-sub)
     headers = headers_with_scopes(AuthorizationScope.ADMINISTRATION)
-    # Use as_str() or as_dict()
-    body = {"personalId": mock_personal_id.as_str()}
+    body = {"personalId": mock_personal_id.as_dict()}
     assert (
         client.post("/test/oprf/client", json=body, headers=headers).status_code == 200
     )
