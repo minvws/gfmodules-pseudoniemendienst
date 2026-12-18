@@ -3,6 +3,8 @@ import logging
 from dataclasses import dataclass
 from typing import Self
 
+from gfprsshared.protocols.key_destroyer import KeyDestroyer
+
 from app.config import Config, ConfigHsm, ConfigLocalKeys
 from app.services.hsm.client import HsmClient
 from app.services.hsm_key_version_service import HsmKeyVersionService
@@ -12,6 +14,7 @@ from app.services.irreversible.keys import (
     IrreversibleKeyOperations,
     LocalIrreversibleKeyOperations,
 )
+from app.services.oprf.keys import HsmOprfKeyDestroyer, LocalOprfKeyDestroyer
 from app.services.reversible.keys import (
     HsmReversibleKeyOperations,
     LocalReversibleKeyOperations,
@@ -44,6 +47,7 @@ def _load_master_key(raw: str) -> bytes:
 class KeyOperations:
     reversible_keys: ReversibleKeyOperations
     irreversible_keys: IrreversibleKeyOperations
+    oprf_keys: KeyDestroyer
     hsm_client: HsmClient | None = None
 
     @classmethod
@@ -71,6 +75,7 @@ class KeyOperations:
         return cls(
             reversible_keys=HsmReversibleKeyOperations(hsm_client),
             irreversible_keys=HsmIrreversibleKeyOperations(hsm_client),
+            oprf_keys=HsmOprfKeyDestroyer(hsm_client),
             hsm_client=hsm_client,
         )
 
@@ -83,4 +88,5 @@ class KeyOperations:
         return cls(
             reversible_keys=LocalReversibleKeyOperations(master_key),
             irreversible_keys=LocalIrreversibleKeyOperations(master_key),
+            oprf_keys=LocalOprfKeyDestroyer(),
         )
