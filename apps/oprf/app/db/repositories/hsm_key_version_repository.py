@@ -74,6 +74,20 @@ class HsmKeyVersionRepository(RepositoryBase):
         query = select(HsmKeyVersionEntity).where(HsmKeyVersionEntity.id == version_id)
         return self.db_session.execute(query).scalars().first()
 
+    def lock_by_id(self, version_id: uuid.UUID) -> HsmKeyVersionEntity | None:
+        """
+        Fetches a single key version by its ID and locks its row until the
+        transaction ends. A concurrent change to the version, such as ending
+        it at a withdrawal, then runs before or after the caller, and the
+        caller sees its committed result.
+        """
+        query = (
+            select(HsmKeyVersionEntity)
+            .where(HsmKeyVersionEntity.id == version_id)
+            .with_for_update()
+        )
+        return self.db_session.execute(query).scalars().first()
+
     def mark_removed(
         self,
         version_id: uuid.UUID,

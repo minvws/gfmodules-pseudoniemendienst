@@ -6,6 +6,8 @@ from typing import Any
 import gfmodules.logging as gflog
 from gfprsshared.exceptions.access import RecipientNotFoundError
 from gfprsshared.exceptions.registration import (
+    InvalidKeyVersionWindowError,
+    KeyVersionExpiredError,
     KeyVersionNotFoundError,
     KeyVersionRemovedError,
     NoKeyVersionError,
@@ -17,14 +19,6 @@ from app.db.db import Database
 from app.db.models.hsm_key_versions import HsmKeyVersionEntity
 from app.db.repositories.hsm_key_version_repository import HsmKeyVersionRepository
 from app.db.repositories.organization_repository import OrganizationRepository
-from app.exceptions.access import RecipientNotFoundError
-from app.exceptions.registration import (
-    InvalidKeyVersionWindowError,
-    KeyVersionExpiredError,
-    KeyVersionNotFoundError,
-    KeyVersionRemovedError,
-    NoKeyVersionError,
-)
 from app.logging.events import KEY_TYPE_OPRF_SECRET, Log
 
 logger = logging.getLogger(__name__)

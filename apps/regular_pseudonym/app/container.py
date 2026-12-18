@@ -4,6 +4,7 @@ from app.config import get_config
 from app.db.db import Database
 from app.services.auth.header import AuthHeaderService
 from app.services.authorization_service import AuthorizationService
+from app.services.hsm_key_cleanup_service import HsmKeyCleanupService
 from app.services.hsm_key_version_service import HsmKeyVersionService
 from app.services.irreversible.service import IrreversiblePseudonymService
 from app.services.jwe_token import JweTokenService
@@ -56,6 +57,14 @@ def container_config(binder: inject.Binder) -> None:
     )
     binder.bind(IrreversiblePseudonymService, irreversible_pseudonym_service)
 
+    hsm_key_cleanup_service = HsmKeyCleanupService(
+        oprf_keys=key_operations.oprf_keys,
+        irreversible_keys=key_operations.irreversible_keys,
+        reversible_keys=key_operations.reversible_keys,
+        version_service=hsm_key_version_service,
+    )
+    binder.bind(HsmKeyCleanupService, hsm_key_cleanup_service)
+
 
 def get_organization_public_key_service() -> OrganizationPublicKeyService:
     return inject.instance(OrganizationPublicKeyService)
@@ -71,6 +80,10 @@ def get_reversible_pseudonym_service() -> ReversiblePseudonymService:
 
 def get_irreversible_pseudonym_service() -> IrreversiblePseudonymService:
     return inject.instance(IrreversiblePseudonymService)
+
+
+def get_hsm_key_cleanup_service() -> HsmKeyCleanupService:
+    return inject.instance(HsmKeyCleanupService)
 
 
 def get_database() -> Database:
