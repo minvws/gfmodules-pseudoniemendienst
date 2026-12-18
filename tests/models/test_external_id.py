@@ -1,15 +1,14 @@
 from typing import Any
 
 import pytest
-from pydantic import BaseModel, ValidationError
-
-from app.models.external_id import (
+from gfprsshared.models.external_id import (
     ExternalId,
     OinFallbackExternalId,
     RecipientOrganization,
 )
-from app.models.identifier_type import IdentifierType
-from app.models.oin import Oin
+from gfprsshared.models.identifier_type import IdentifierType
+from gfprsshared.models.oin import Oin
+from pydantic import BaseModel, ValidationError
 
 OIN = "00000099000000001000"
 

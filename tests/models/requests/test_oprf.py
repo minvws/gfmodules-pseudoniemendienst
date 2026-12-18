@@ -1,8 +1,7 @@
 import pytest
+from gfprsshared.models.external_id import ExternalId, RecipientOrganization
+from gfprsshared.models.requests.oprf import BlindRequest
 from pydantic import ValidationError
-
-from app.models.external_id import ExternalId, RecipientOrganization
-from app.models.requests.oprf import BlindRequest
 
 
 def test_blind_request_should_validate_with_valid_base64(

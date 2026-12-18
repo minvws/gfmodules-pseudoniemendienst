@@ -3,16 +3,15 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-
-from app.exceptions.access import (
+from gfprsshared.exceptions.access import (
     InvalidAudienceError,
     NotAllowedToRequestError,
     OrganizationNotRegisteredError,
     RecipientNotFoundError,
     UnauthorizedRequestError,
 )
-from app.exceptions.base import AppError
-from app.exceptions.pseudonym import (
+from gfprsshared.exceptions.base import AppError
+from gfprsshared.exceptions.pseudonym import (
     CryptoFailureError,
     HsmOperationFailedError,
     HsmTimeoutError,
@@ -23,7 +22,7 @@ from app.exceptions.pseudonym import (
     NoActiveKeyVersionError,
     PseudonymVersionDestroyedError,
 )
-from app.exceptions.registration import (
+from gfprsshared.exceptions.registration import (
     DomainAlreadyRegisteredError,
     DomainNotRegisteredError,
     InvalidJwsError,

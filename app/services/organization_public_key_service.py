@@ -5,6 +5,19 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import gfmodules.logging as gflog
+from gfprsshared.exceptions.access import (
+    OrganizationNotRegisteredError,
+    RecipientNotFoundError,
+)
+from gfprsshared.exceptions.registration import (
+    DomainAlreadyRegisteredError,
+    DomainNotRegisteredError,
+    InvalidJwsError,
+    PublicKeyNotFoundError,
+)
+from gfprsshared.models.external_id import ExternalId
+from gfprsshared.models.identifier_type import IdentifierType
+from gfprsshared.utils.datetime import now_utc
 from jwcrypto.common import base64url_decode
 from jwcrypto.jwk import JWK
 from jwcrypto.jws import JWS, InvalidJWSObject, InvalidJWSSignature
@@ -15,17 +28,7 @@ from app.db.repositories.organization_public_key_repository import (
     OrganizationPublicKeyRepository,
 )
 from app.db.repositories.organization_repository import OrganizationRepository
-from app.exceptions.access import OrganizationNotRegisteredError, RecipientNotFoundError
-from app.exceptions.registration import (
-    DomainAlreadyRegisteredError,
-    DomainNotRegisteredError,
-    InvalidJwsError,
-    PublicKeyNotFoundError,
-)
 from app.logging.events import Log
-from app.models.external_id import ExternalId
-from app.models.identifier_type import IdentifierType
-from app.utils.datetime import now_utc
 
 logger = logging.getLogger(__name__)
 

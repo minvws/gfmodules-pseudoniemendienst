@@ -1,7 +1,6 @@
 import pytest
-
-from app.models.external_id import ExternalId
-from app.models.oin import Oin
+from gfprsshared.models.external_id import ExternalId
+from gfprsshared.models.oin import Oin
 
 
 # Test cases using fixtures

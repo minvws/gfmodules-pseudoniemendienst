@@ -3,19 +3,19 @@ from unittest.mock import MagicMock
 
 import pyoprf
 import pytest
-from jwcrypto import jwk
-from requests import ConnectionError, Timeout
-
-from app.enums.pseudonym_error_type import PseudonymErrorType
-from app.exceptions.access import RecipientNotFoundError
-from app.exceptions.pseudonym import (
+from gfprsshared.enums.pseudonym_error_type import PseudonymErrorType
+from gfprsshared.exceptions.access import RecipientNotFoundError
+from gfprsshared.exceptions.pseudonym import (
     HsmOperationFailedError,
     HsmTimeoutError,
     HsmUnreachableError,
     InvalidBlindedInputError,
 )
-from app.models.external_id import ExternalId, RecipientOrganization
-from app.models.requests.oprf import BlindRequest
+from gfprsshared.models.external_id import ExternalId, RecipientOrganization
+from gfprsshared.models.requests.oprf import BlindRequest
+from jwcrypto import jwk
+from requests import ConnectionError, Timeout
+
 from app.services.hsm.client import HsmKeyNotFound
 from app.services.oprf.evaluators import HsmOprfEvaluator
 from app.services.oprf.oprf_service import (

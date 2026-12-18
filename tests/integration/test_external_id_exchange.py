@@ -5,14 +5,14 @@ Exchanges between organizations of each external id type (gfmodules-coordination
 from datetime import UTC, datetime
 
 import pytest
+from gfprsshared.enums.personal_id_type import PersonalIdType
+from gfprsshared.models.external_id import ExternalId
+from gfprsshared.models.personal_id import PersonalId
 from starlette.testclient import TestClient
 
 from app.db.models.hsm_key_versions import HsmKeyVersionEntity
 from app.db.models.organization import OrganizationEntity
 from app.db.session import DbSession
-from app.enums.personal_id_type import PersonalIdType
-from app.models.external_id import ExternalId
-from app.models.personal_id import PersonalId
 from app.services.jwt_signer import JwtSigningService
 from app.services.organization_public_key_service import OrganizationPublicKeyService
 from tests.conftest import (

@@ -1,12 +1,12 @@
 from uuid import uuid4
 
 import pytest
+from gfprsshared.models.auth.data import AuthorizationScope
+from gfprsshared.models.external_id import ExternalId
 from starlette.testclient import TestClient
 
 from app.db.models.organization import OrganizationEntity
 from app.db.session import DbSession
-from app.models.auth.data import AuthorizationScope
-from app.models.external_id import ExternalId
 from tests.conftest import create_signed_jws, generate_rsa_keypair
 
 
