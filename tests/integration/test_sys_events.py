@@ -7,6 +7,9 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi import FastAPI
 from gfmodules.logging.testing import capture_records
+from gfprsshared.exceptions.pseudonym import PseudonymOperationError
+from gfprsshared.models.external_id import ExternalId, RecipientOrganization
+from gfprsshared.models.requests.oprf import BlindRequest
 from jwcrypto.jwk import JWK
 from requests.exceptions import ConnectionError
 from sqlalchemy import text
@@ -15,10 +18,7 @@ from starlette.testclient import TestClient
 
 from app.db.models.organization import OrganizationEntity
 from app.db.session import DbSession
-from app.exceptions.pseudonym import PseudonymOperationError
 from app.logging.events import Log
-from app.models.external_id import ExternalId, RecipientOrganization
-from app.models.requests.oprf import BlindRequest
 from app.services.oprf.oprf_service import OprfService
 from app.services.organization_public_key_service import OrganizationPublicKeyService
 from tests.conftest import blinded_input
@@ -174,7 +174,7 @@ def test_db_rejections_are_logged_without_the_rejected_value(
         db_session.execute(too_long)
     db_session.rollback()
 
-    for name in ("first", rejected):
+    for name in ("first", "second"):
         db_session.add(OrganizationEntity(external_id=valid_organization_id, name=name))
     with pytest.raises(IntegrityError):
         db_session.commit()

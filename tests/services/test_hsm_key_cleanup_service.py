@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 
 import pytest
+from gfprsshared.utils.datetime import now_utc
 from requests.exceptions import ConnectionError, HTTPError
 
 from app.db.models.hsm_key_versions import HsmKeyVersionEntity
@@ -12,7 +13,6 @@ from app.services.hsm_key_version_service import HsmKeyVersionService
 from app.services.irreversible.keys import HsmIrreversibleKeyOperations
 from app.services.oprf.evaluators import HsmOprfEvaluator
 from app.services.reversible.keys import HsmReversibleKeyOperations
-from app.utils.datetime import now_utc
 
 
 def test_cleanup_removes_expired_keys_from_hsm_and_db(

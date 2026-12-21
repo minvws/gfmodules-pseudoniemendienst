@@ -5,10 +5,10 @@ from typing import Any
 
 import pytest
 from fastapi import FastAPI
+from gfprsshared.models.auth.data import SCOPE_DESCRIPTIONS, AuthorizationScope
 
 from app.application import SCOPES_EXTENSION, setup_fastapi
 from app.config import set_config
-from app.models.auth.data import SCOPE_DESCRIPTIONS, AuthorizationScope
 from tests.test_config import get_test_config
 
 BuildSchema = Callable[..., dict[str, Any]]

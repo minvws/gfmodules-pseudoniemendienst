@@ -1,8 +1,10 @@
 import pytest
-
-from app.models.external_id import ExternalId
-from app.models.personal_id import PersonalId
-from app.services.pseudonym_subject import pseudonym_subject, recipient_organization
+from gfprsshared.models.external_id import ExternalId
+from gfprsshared.models.personal_id import PersonalId
+from gfprsshared.models.pseudonym_subject import (
+    pseudonym_subject,
+    recipient_organization,
+)
 
 
 def test_pseudonym_subject_should_return_correct_bytes(
