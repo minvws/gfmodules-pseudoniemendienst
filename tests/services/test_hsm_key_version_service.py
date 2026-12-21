@@ -8,6 +8,7 @@ from app.db.models import HsmKeyVersionEntity, OrganizationEntity
 from app.db.session import DbSession
 from app.exceptions.access import OrganizationNotRegisteredError, RecipientNotFoundError
 from app.exceptions.registration import (
+    InvalidKeyVersionWindowError,
     KeyVersionNotFoundError,
     KeyVersionRemovedError,
     NoKeyVersionError,
@@ -200,6 +201,39 @@ def test_update_version_by_organization_id_should_raise_when_version_removed(
         hsm_key_version_service.update_version_by_organization_id(
             version.id, persisted_organization.external_id
         )
+
+
+def test_update_version_by_organization_id_should_raise_when_until_dt_not_after_from_dt(
+    hsm_key_version_service: HsmKeyVersionService,
+    db_session: DbSession,
+    persisted_organization: OrganizationEntity,
+) -> None:
+    now = datetime.now(UTC)
+    external_id = persisted_organization.external_id
+    scheduled = HsmKeyVersionEntity(version=2, from_dt=now + timedelta(days=7))
+    persisted_organization.hsm_key_versions.append(scheduled)
+    db_session.commit()
+
+    # A scheduled version cannot end before, or at, its start.
+    for until_dt in (now + timedelta(days=1), scheduled.from_dt):
+        with pytest.raises(InvalidKeyVersionWindowError):
+            hsm_key_version_service.update_version_by_organization_id(
+                scheduled.id, external_id, until_dt=until_dt
+            )
+    db_session.session.refresh(scheduled)
+    assert scheduled.until_dt is None
+
+    later = scheduled.from_dt + timedelta(days=1)
+    result = hsm_key_version_service.update_version_by_organization_id(
+        scheduled.id, external_id, until_dt=later
+    )
+    assert result["until_dt"] == later
+
+    # Clearing the end date skips the check.
+    result = hsm_key_version_service.update_version_by_organization_id(
+        scheduled.id, external_id, until_dt=None
+    )
+    assert result["until_dt"] is None
 
 
 def test_mark_removed_should_succeed(

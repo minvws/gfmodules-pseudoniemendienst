@@ -4,6 +4,7 @@ from uuid import uuid4
 import pytest
 from starlette.testclient import TestClient
 
+from app.db.models.hsm_key_versions import HsmKeyVersionEntity
 from app.db.models.organization import OrganizationEntity
 from app.db.session import DbSession
 from app.models.auth.data import AuthorizationScope
@@ -244,6 +245,29 @@ def test_put_key_version_should_return_403_when_not_found(
     )
 
     assert response.status_code == 403
+
+
+def test_put_key_version_should_return_422_when_until_dt_not_after_from_dt(
+    client: TestClient,
+    persisted_organization: OrganizationEntity,
+    db_session: DbSession,
+    valid_headers: dict[str, str],
+) -> None:
+    scheduled = HsmKeyVersionEntity(version=2, from_dt=now_utc() + timedelta(days=7))
+    persisted_organization.hsm_key_versions.append(scheduled)
+    db_session.commit()
+
+    response = client.put(
+        f"/administration/key-versions/{scheduled.id}",
+        json={"until_dt": (now_utc() + timedelta(days=1)).isoformat()},
+        headers=valid_headers,
+    )
+
+    # A domain error, like the other PUT refusals, not a validation error.
+    assert response.status_code == 422
+    assert response.json() == {"detail": "until_dt must be later than from_dt"}
+    db_session.session.refresh(scheduled)
+    assert scheduled.until_dt is None
 
 
 def test_put_key_version_should_return_422_when_invalid_request_body(

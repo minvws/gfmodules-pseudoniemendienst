@@ -11,6 +11,7 @@ from app.db.repositories.hsm_key_version_repository import HsmKeyVersionReposito
 from app.db.repositories.organization_repository import OrganizationRepository
 from app.exceptions.access import RecipientNotFoundError
 from app.exceptions.registration import (
+    InvalidKeyVersionWindowError,
     KeyVersionNotFoundError,
     KeyVersionRemovedError,
     NoKeyVersionError,
@@ -161,8 +162,9 @@ class HsmKeyVersionService:
     ) -> dict[str, Any]:
         """
         Updates the end date of an existing key version for the specified
-        organization id. Raises when the version does not exist or belongs to
-        another organization.
+        organization id. Raises when the version does not exist, belongs to
+        another organization or has been removed, and when the new end date is
+        not later than the start of the version.
         """
         with self.__db.get_db_session(commit=True) as session:
             org = session.get_repository(OrganizationRepository).get_registered(
@@ -174,6 +176,8 @@ class HsmKeyVersionService:
             version = versions[0]
             if version.removed_at is not None:
                 raise KeyVersionRemovedError()
+            if until_dt is not None and until_dt <= version.from_dt:
+                raise InvalidKeyVersionWindowError()
             version.until_dt = until_dt
             if until_dt is not None:
                 gflog.emit(
