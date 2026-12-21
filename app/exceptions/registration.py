@@ -33,6 +33,12 @@ class KeyVersionRemovedError(RegistrationError):
     message = "KeyVersion has been removed"
 
 
+class KeyVersionExpiredError(RegistrationError):
+    """The end date of the key version has passed, which is final."""
+
+    message = "KeyVersion has expired"
+
+
 class NoKeyVersionError(RegistrationError):
     """The organization has no key version to rotate from."""
 

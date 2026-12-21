@@ -1,3 +1,4 @@
+import threading
 import uuid
 from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
@@ -5,9 +6,11 @@ from unittest.mock import MagicMock
 import pytest
 
 from app.db.models import HsmKeyVersionEntity, OrganizationEntity
+from app.db.repositories.organization_repository import OrganizationRepository
 from app.db.session import DbSession
 from app.exceptions.access import OrganizationNotRegisteredError, RecipientNotFoundError
 from app.exceptions.registration import (
+    KeyVersionExpiredError,
     KeyVersionNotFoundError,
     KeyVersionRemovedError,
     NoKeyVersionError,
@@ -187,19 +190,84 @@ def test_update_version_by_organization_id_should_raise_when_version_not_found(
         )
 
 
-def test_update_version_by_organization_id_should_raise_when_version_removed(
+def test_update_version_by_organization_id_should_raise_when_version_removed_or_expired(
     hsm_key_version_service: HsmKeyVersionService,
     db_session: DbSession,
     persisted_organization: OrganizationEntity,
 ) -> None:
-    version = persisted_organization.hsm_key_versions[0]
-    version.removed_at = datetime.now(UTC)
+    now = datetime.now(UTC)
+    external_id = persisted_organization.external_id
+    removed = persisted_organization.hsm_key_versions[0]
+    removed.removed_at = now
+    expired = HsmKeyVersionEntity(
+        version=2, from_dt=now - timedelta(days=2), until_dt=now - timedelta(minutes=1)
+    )
+    running = HsmKeyVersionEntity(
+        version=3, from_dt=now - timedelta(days=1), until_dt=now + timedelta(days=1)
+    )
+    persisted_organization.hsm_key_versions.extend([expired, running])
     db_session.commit()
+    expired_until_dt = expired.until_dt
 
     with pytest.raises(KeyVersionRemovedError):
         hsm_key_version_service.update_version_by_organization_id(
-            version.id, persisted_organization.external_id
+            removed.id, external_id
         )
+
+    # An end date that has passed is final: neither a new end date nor
+    # clearing it brings the version back.
+    for until_dt in (now + timedelta(days=1), None):
+        with pytest.raises(KeyVersionExpiredError):
+            hsm_key_version_service.update_version_by_organization_id(
+                expired.id, external_id, until_dt=until_dt
+            )
+    db_session.session.refresh(expired)
+    assert expired.until_dt == expired_until_dt
+
+    result = hsm_key_version_service.update_version_by_organization_id(
+        running.id, external_id, until_dt=None
+    )
+    assert result["until_dt"] is None
+
+
+def test_update_version_by_organization_id_should_wait_for_the_registration_lock(
+    hsm_key_version_service: HsmKeyVersionService,
+    db_session: DbSession,
+    persisted_organization: OrganizationEntity,
+) -> None:
+    """
+    A withdrawal holding the lock of the external id makes the end date change
+    wait, which then sees the withdrawal and refuses. Without the lock it
+    would read the uncommitted state and change the version of a withdrawn
+    organization.
+    """
+    external_id = persisted_organization.external_id
+    version_id = persisted_organization.hsm_key_versions[0].id
+    db_session.get_repository(OrganizationRepository).lock_registrations(external_id)
+    persisted_organization.deleted_at = datetime.now(UTC)
+    db_session.session.flush()
+
+    outcome: list[BaseException | None] = []
+
+    def update() -> None:
+        try:
+            hsm_key_version_service.update_version_by_organization_id(
+                version_id, external_id, until_dt=datetime.now(UTC) + timedelta(days=1)
+            )
+            outcome.append(None)
+        except BaseException as e:  # noqa: BLE001 - reported to the test thread
+            outcome.append(e)
+
+    worker = threading.Thread(target=update)
+    worker.start()
+    worker.join(timeout=0.5)
+    assert worker.is_alive(), "the update did not wait for the lock"
+
+    db_session.commit()
+    worker.join(timeout=10)
+    assert not worker.is_alive()
+    assert len(outcome) == 1
+    assert isinstance(outcome[0], OrganizationNotRegisteredError)
 
 
 def test_mark_removed_should_succeed(
