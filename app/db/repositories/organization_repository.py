@@ -22,21 +22,6 @@ class OrganizationRepository(RepositoryBase):
         )
         return self.db_session.execute(stmt).scalar()
 
-    def lock_registrations(self, external_id: ExternalId) -> None:
-        """
-        Locks every registration of the external id, withdrawn ones included,
-        until the transaction ends. Changes to the key versions or the
-        registration state of one external id then run one after another.
-        The rows are locked in id order, so two lockers cannot deadlock.
-        """
-        stmt = (
-            select(OrganizationEntity.id)
-            .where(OrganizationEntity.external_id == external_id)
-            .order_by(OrganizationEntity.id)
-            .with_for_update()
-        )
-        self.db_session.execute(stmt).all()
-
     def get_registered(self, external_id: ExternalId) -> OrganizationEntity:
         """
         The organization the caller acts for. The proxy verified its identity,

@@ -167,13 +167,16 @@ class HsmKeyVersionService:
         has passed is final.
         """
         with self.__db.get_db_session(commit=True) as session:
-            org_repo = session.get_repository(OrganizationRepository)
-            org_repo.lock_registrations(organization_external_id)
-            org = org_repo.get_registered(organization_external_id)
-            versions = [hkv for hkv in org.hsm_key_versions if hkv.id == version_id]
-            if len(versions) != 1:
+            # Lock the version before reading anything else, so a withdrawal
+            # that is ending it is either finished, and seen below, or waits.
+            version = session.get_repository(HsmKeyVersionRepository).lock_by_id(
+                version_id
+            )
+            org = session.get_repository(OrganizationRepository).get_registered(
+                organization_external_id
+            )
+            if version is None or version.organization_id != org.id:
                 raise KeyVersionNotFoundError()
-            version = versions[0]
             if version.removed_at is not None:
                 raise KeyVersionRemovedError()
             # Same comparison as the cleanup, so a version the cleanup would

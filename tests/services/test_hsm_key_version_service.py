@@ -6,7 +6,6 @@ from unittest.mock import MagicMock
 import pytest
 
 from app.db.models import HsmKeyVersionEntity, OrganizationEntity
-from app.db.repositories.organization_repository import OrganizationRepository
 from app.db.session import DbSession
 from app.exceptions.access import OrganizationNotRegisteredError, RecipientNotFoundError
 from app.exceptions.registration import (
@@ -230,21 +229,33 @@ def test_update_version_by_organization_id_should_raise_when_version_removed_or_
     assert result["until_dt"] is None
 
 
-def test_update_version_by_organization_id_should_wait_for_the_registration_lock(
+@pytest.mark.parametrize(
+    ("withdraw", "expected_error"),
+    [
+        (True, OrganizationNotRegisteredError),
+        (False, KeyVersionExpiredError),
+    ],
+)
+def test_update_version_by_organization_id_should_wait_for_a_concurrent_end(
     hsm_key_version_service: HsmKeyVersionService,
     db_session: DbSession,
     persisted_organization: OrganizationEntity,
+    withdraw: bool,
+    expected_error: type[Exception],
 ) -> None:
     """
-    A withdrawal holding the lock of the external id makes the end date change
-    wait, which then sees the withdrawal and refuses. Without the lock it
-    would read the uncommitted state and change the version of a withdrawn
-    organization.
+    Another transaction ends the version, as a withdrawal does, and has not
+    committed yet. The end date change waits for it, then sees the end and
+    refuses. Without the row lock it would read the old state and overwrite
+    the end date once the other transaction commits.
     """
     external_id = persisted_organization.external_id
-    version_id = persisted_organization.hsm_key_versions[0].id
-    db_session.get_repository(OrganizationRepository).lock_registrations(external_id)
-    persisted_organization.deleted_at = datetime.now(UTC)
+    version = persisted_organization.hsm_key_versions[0]
+    version_id = version.id
+    ended_at = datetime.now(UTC)
+    version.until_dt = ended_at
+    if withdraw:
+        persisted_organization.deleted_at = ended_at
     db_session.session.flush()
 
     outcome: list[BaseException | None] = []
@@ -261,13 +272,15 @@ def test_update_version_by_organization_id_should_wait_for_the_registration_lock
     worker = threading.Thread(target=update)
     worker.start()
     worker.join(timeout=0.5)
-    assert worker.is_alive(), "the update did not wait for the lock"
+    assert worker.is_alive(), "the update did not wait for the row lock"
 
     db_session.commit()
     worker.join(timeout=10)
     assert not worker.is_alive()
     assert len(outcome) == 1
-    assert isinstance(outcome[0], OrganizationNotRegisteredError)
+    assert isinstance(outcome[0], expected_error)
+    db_session.session.refresh(version)
+    assert version.until_dt == ended_at
 
 
 def test_mark_removed_should_succeed(
