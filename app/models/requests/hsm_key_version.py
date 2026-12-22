@@ -86,7 +86,7 @@ class HsmKeyVersionUpdateRequest(BaseModel):
         extra="forbid",
         json_schema_extra={
             "x-temporal-constraints": [
-                "until_dt must be later than now and include an explicit timezone offset",
+                "until_dt must be later than now and later than from_dt of the key version, and include an explicit timezone offset",
             ],
             "examples": [
                 {"until_dt": "2027-01-01T00:00:00+03:00"},
@@ -100,7 +100,8 @@ class HsmKeyVersionUpdateRequest(BaseModel):
         description=(
             "New end datetime for the key version as an ISO-8601 timestamp, or null "
             "to clear the existing value. If provided, it must be later than the current "
-            "UTC time and include an explicit timezone offset (RFC3339 date-time)."
+            "UTC time and later than the `from_dt` of the key version, and include an "
+            "explicit timezone offset (RFC3339 date-time)."
         ),
         json_schema_extra={
             "examples": [

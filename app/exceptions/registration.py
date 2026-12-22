@@ -33,6 +33,12 @@ class KeyVersionRemovedError(RegistrationError):
     message = "KeyVersion has been removed"
 
 
+class InvalidKeyVersionWindowError(RegistrationError):
+    """The new end date is not later than the start of the key version."""
+
+    message = "until_dt must be later than from_dt"
+
+
 class KeyVersionExpiredError(RegistrationError):
     """The end date of the key version has passed, which is final."""
 
