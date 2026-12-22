@@ -39,6 +39,12 @@ class InvalidKeyVersionWindowError(RegistrationError):
     message = "until_dt must be later than from_dt"
 
 
+class KeyVersionExpiredError(RegistrationError):
+    """The end date of the key version has passed, which is final."""
+
+    message = "KeyVersion has expired"
+
+
 class NoKeyVersionError(RegistrationError):
     """The organization has no key version to rotate from."""
 

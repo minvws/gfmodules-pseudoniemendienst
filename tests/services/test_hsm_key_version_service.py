@@ -1,3 +1,4 @@
+import threading
 import uuid
 from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
@@ -9,6 +10,7 @@ from app.db.session import DbSession
 from app.exceptions.access import OrganizationNotRegisteredError, RecipientNotFoundError
 from app.exceptions.registration import (
     InvalidKeyVersionWindowError,
+    KeyVersionExpiredError,
     KeyVersionNotFoundError,
     KeyVersionRemovedError,
     NoKeyVersionError,
@@ -188,19 +190,98 @@ def test_update_version_by_organization_id_should_raise_when_version_not_found(
         )
 
 
-def test_update_version_by_organization_id_should_raise_when_version_removed(
+def test_update_version_by_organization_id_should_raise_when_version_removed_or_expired(
     hsm_key_version_service: HsmKeyVersionService,
     db_session: DbSession,
     persisted_organization: OrganizationEntity,
 ) -> None:
-    version = persisted_organization.hsm_key_versions[0]
-    version.removed_at = datetime.now(UTC)
+    now = datetime.now(UTC)
+    external_id = persisted_organization.external_id
+    removed = persisted_organization.hsm_key_versions[0]
+    removed.removed_at = now
+    expired = HsmKeyVersionEntity(
+        version=2, from_dt=now - timedelta(days=2), until_dt=now - timedelta(minutes=1)
+    )
+    running = HsmKeyVersionEntity(
+        version=3, from_dt=now - timedelta(days=1), until_dt=now + timedelta(days=1)
+    )
+    persisted_organization.hsm_key_versions.extend([expired, running])
     db_session.commit()
+    expired_until_dt = expired.until_dt
 
     with pytest.raises(KeyVersionRemovedError):
         hsm_key_version_service.update_version_by_organization_id(
-            version.id, persisted_organization.external_id
+            removed.id, external_id
         )
+
+    # An end date that has passed is final: neither a new end date nor
+    # clearing it brings the version back.
+    for until_dt in (now + timedelta(days=1), None):
+        with pytest.raises(KeyVersionExpiredError):
+            hsm_key_version_service.update_version_by_organization_id(
+                expired.id, external_id, until_dt=until_dt
+            )
+    db_session.session.refresh(expired)
+    assert expired.until_dt == expired_until_dt
+
+    result = hsm_key_version_service.update_version_by_organization_id(
+        running.id, external_id, until_dt=None
+    )
+    assert result["until_dt"] is None
+
+
+@pytest.mark.parametrize(
+    ("withdraw", "expected_error"),
+    [
+        (True, OrganizationNotRegisteredError),
+        (False, KeyVersionExpiredError),
+    ],
+)
+def test_update_version_by_organization_id_should_wait_for_a_concurrent_end(
+    hsm_key_version_service: HsmKeyVersionService,
+    db_session: DbSession,
+    persisted_organization: OrganizationEntity,
+    withdraw: bool,
+    expected_error: type[Exception],
+) -> None:
+    """
+    Another transaction ends the version, as a withdrawal does, and has not
+    committed yet. The end date change waits for it, then sees the end and
+    refuses. Without the row lock it would read the old state and overwrite
+    the end date once the other transaction commits.
+    """
+    external_id = persisted_organization.external_id
+    version = persisted_organization.hsm_key_versions[0]
+    version_id = version.id
+    ended_at = datetime.now(UTC)
+    version.until_dt = ended_at
+    if withdraw:
+        persisted_organization.deleted_at = ended_at
+    db_session.session.flush()
+
+    outcome: list[BaseException | None] = []
+
+    def update() -> None:
+        try:
+            hsm_key_version_service.update_version_by_organization_id(
+                version_id, external_id, until_dt=datetime.now(UTC) + timedelta(days=1)
+            )
+            outcome.append(None)
+        except BaseException as e:  # noqa: BLE001 - reported to the test thread
+            outcome.append(e)
+
+    worker = threading.Thread(target=update)
+    worker.start()
+    worker.join(timeout=0.5)
+    assert worker.is_alive(), "the update did not wait for the row lock"
+
+    db_session.commit()
+    worker.join(timeout=10)
+    assert not worker.is_alive()
+    assert len(outcome) == 1
+    assert isinstance(outcome[0], expected_error)
+    db_session.session.refresh(version)
+    assert version.until_dt == ended_at
 
 
 def test_update_version_by_organization_id_should_raise_when_until_dt_not_after_from_dt(

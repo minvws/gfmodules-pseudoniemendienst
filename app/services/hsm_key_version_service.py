@@ -12,6 +12,7 @@ from app.db.repositories.organization_repository import OrganizationRepository
 from app.exceptions.access import RecipientNotFoundError
 from app.exceptions.registration import (
     InvalidKeyVersionWindowError,
+    KeyVersionExpiredError,
     KeyVersionNotFoundError,
     KeyVersionRemovedError,
     NoKeyVersionError,
@@ -163,19 +164,27 @@ class HsmKeyVersionService:
         """
         Updates the end date of an existing key version for the specified
         organization id. Raises when the version does not exist, belongs to
-        another organization or has been removed, and when the new end date is
-        not later than the start of the version.
+        another organization, has been removed or has expired (an end date that
+        has passed is final), and when the new end date is not later than the
+        start of the version.
         """
         with self.__db.get_db_session(commit=True) as session:
+            # Lock the version before reading anything else, so a withdrawal
+            # that is ending it is either finished, and seen below, or waits.
+            version = session.get_repository(HsmKeyVersionRepository).lock_by_id(
+                version_id
+            )
             org = session.get_repository(OrganizationRepository).get_registered(
                 organization_external_id
             )
-            versions = [hkv for hkv in org.hsm_key_versions if hkv.id == version_id]
-            if len(versions) != 1:
+            if version is None or version.organization_id != org.id:
                 raise KeyVersionNotFoundError()
-            version = versions[0]
             if version.removed_at is not None:
                 raise KeyVersionRemovedError()
+            # Same comparison as the cleanup, so a version the cleanup would
+            # pick up can no longer be brought back.
+            if version.until_dt is not None and version.until_dt <= now_utc():
+                raise KeyVersionExpiredError()
             if until_dt is not None and until_dt <= version.from_dt:
                 raise InvalidKeyVersionWindowError()
             version.until_dt = until_dt
