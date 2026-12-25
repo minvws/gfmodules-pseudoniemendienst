@@ -1,6 +1,9 @@
+import base64
 import json
 from dataclasses import dataclass
+from typing import Any
 
+import pyoprf
 import pytest
 from jwcrypto import jwk
 from pytest_mock import MockerFixture
@@ -22,7 +25,7 @@ from tests.conftest import (
 
 @dataclass(frozen=True)
 class OprfTestRouterContext:
-    oprf_input: str
+    oprf_input: dict[str, str]
     recipient_organization: str
     recipient_scope: str
     private_key_pem: str
@@ -41,7 +44,7 @@ def oprf_test_router_context(
         domains=[recipient_domain],
     )
     return OprfTestRouterContext(
-        oprf_input="could_be_personal_id_or_not",
+        oprf_input={"landCode": "NL", "type": "BSN", "value": "950000012"},
         recipient_organization=str(persisted_organization.external_id),
         recipient_scope=recipient_domain,
         private_key_pem=private_key_pem,
@@ -78,6 +81,196 @@ def _blind_and_evaluate(
 
 
 # ==================== TESTS ====================
+
+
+def test_test_oprf_client_blinds_documented_bsn_object(
+    client: TestClient,
+    valid_headers: dict[str, str],
+) -> None:
+    schema = test_oprf.InputRequest.model_json_schema()
+    field_schema = schema["properties"]["personalId"]
+    assert schema.get("additionalProperties") is False
+    assert schema["required"] == ["personalId"]
+    assert field_schema["type"] == "object"
+    assert field_schema["additionalProperties"] is True
+    assert "default" not in field_schema
+    assert field_schema["examples"] == [
+        {"landCode": "NL", "type": "BSN", "value": "950000012"}
+    ]
+
+    response = client.post(
+        "/test/oprf/client",
+        json={"personalId": field_schema["examples"][0]},
+        headers=valid_headers,
+    )
+
+    assert response.status_code == 200
+    assert set(response.json()) == {"blind_factor", "blinded_input"}
+
+
+@pytest.mark.parametrize(
+    "personal_id,expected_input",
+    [
+        (
+            {"landCode": "NL", "type": "BSN", "value": "950000012"},
+            b'{"landCode":"NL","type":"BSN","value":"950000012"}',
+        ),
+        (
+            {"value": "950000012", "type": "BSN", "landCode": "NL"},
+            b'{"landCode":"NL","type":"BSN","value":"950000012"}',
+        ),
+        (
+            {"label": "patiënt"},
+            '{"label":"patiënt"}'.encode(),
+        ),
+        (
+            {"type": "bsn", "value": " value \n"},
+            b'{"type":"bsn","value":" value \\n"}',
+        ),
+        (
+            {"label": "e\u0301"},
+            b'{"label":"e\xcc\x81"}',
+        ),
+        ({}, b"{}"),
+        (
+            {"landCode": "BE", "type": "passport", "value": 42, "extra": True},
+            b'{"extra":true,"landCode":"BE","type":"passport","value":42}',
+        ),
+        (
+            {"items": [{"x": 1}, True, None], "count": 3, "fraction": 1.5},
+            b'{"count":3,"fraction":1.5,"items":[{"x":1},true,null]}',
+        ),
+        ({"value": 1.0}, b'{"value":1}'),
+        (
+            {"\ue000": "private", "\U00010000": "supplementary"},
+            '{"\U00010000":"supplementary","\ue000":"private"}'.encode(),
+        ),
+    ],
+    ids=[
+        "identifier-object",
+        "reordered-object",
+        "unicode-value",
+        "no-value-normalization",
+        "no-unicode-normalization",
+        "empty-object",
+        "arbitrary-fields-and-values",
+        "nested-json",
+        "canonical-number",
+        "utf16-key-order",
+    ],
+)
+def test_test_oprf_client_blinds_jcs_objects(
+    personal_id: dict[str, Any],
+    expected_input: bytes,
+    client: TestClient,
+    valid_headers: dict[str, str],
+) -> None:
+    response = client.post(
+        "/test/oprf/client",
+        json={"personalId": personal_id},
+        headers=valid_headers,
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    server_key = pyoprf.keygen()
+    actual = pyoprf.unblind(
+        base64.urlsafe_b64decode(body["blind_factor"]),
+        pyoprf.evaluate(server_key, base64.urlsafe_b64decode(body["blinded_input"])),
+    )
+    expected_factor, expected_blind = pyoprf.blind(expected_input)
+    expected = pyoprf.unblind(
+        expected_factor, pyoprf.evaluate(server_key, expected_blind)
+    )
+    assert actual == expected
+
+
+def test_test_oprf_client_requires_personal_id(
+    client: TestClient,
+    valid_headers: dict[str, str],
+) -> None:
+    response = client.post(
+        "/test/oprf/client",
+        json={},
+        headers=valid_headers,
+    )
+
+    assert response.status_code == 422
+
+
+def test_test_oprf_client_rejects_extra_wrapper_fields(
+    client: TestClient,
+    valid_headers: dict[str, str],
+) -> None:
+    response = client.post(
+        "/test/oprf/client",
+        json={
+            "personalId": {"landCode": "NL", "type": "BSN", "value": "950000012"},
+            "extra": "value",
+        },
+        headers=valid_headers,
+    )
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "personal_id",
+    [
+        "NL:BSN:950000012",
+        " arbitrary input \n",
+        '{"landCode":"NL","type":"BSN","value":"950000012"}',
+        "",
+        None,
+        42,
+        True,
+        [],
+    ],
+    ids=[
+        "personal-id-string",
+        "arbitrary-string",
+        "json-string",
+        "empty-string",
+        "null",
+        "integer",
+        "boolean",
+        "array",
+    ],
+)
+def test_test_oprf_client_rejects_unsupported_input_types(
+    personal_id: object,
+    client: TestClient,
+    valid_headers: dict[str, str],
+) -> None:
+    response = client.post(
+        "/test/oprf/client",
+        json={"personalId": personal_id},
+        headers=valid_headers,
+    )
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "request_body",
+    [
+        b'{"personalId":{"landCode":"NL","type":"BSN","value":"\\ud800"}}',
+        b'{"personalId":{"landCode":"NL","type":"BSN","value":"950000012","\\ud800":"value"}}',
+    ],
+    ids=["lone-surrogate-value", "lone-surrogate-key"],
+)
+def test_test_oprf_client_rejects_non_utf8_unicode(
+    request_body: bytes,
+    client: TestClient,
+    valid_headers: dict[str, str],
+) -> None:
+    response = client.post(
+        "/test/oprf/client",
+        content=request_body,
+        headers={**valid_headers, "Content-Type": "application/json"},
+    )
+
+    assert response.status_code == 422
 
 
 def test_test_oprf_client_and_receiver_roundtrip(
