@@ -3,12 +3,12 @@ from unittest.mock import MagicMock, patch
 
 import pyoprf
 import pytest
+from gfprsshared.exceptions.access import RecipientNotFoundError
+from gfprsshared.models.external_id import ExternalId, RecipientOrganization
 
 from app.db.models.hsm_key_versions import HsmKeyVersionEntity
 from app.db.models.organization import OrganizationEntity
 from app.db.session import DbSession
-from app.exceptions.access import RecipientNotFoundError
-from app.models.external_id import ExternalId, RecipientOrganization
 from app.services.oprf.evaluators import (
     HsmOprfEvaluator,
     LocalOprfEvaluator,

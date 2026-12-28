@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from gfprsshared.enums.personal_id_type import PersonalIdType
+from gfprsshared.utils.datetime import now_utc
 from sqlalchemy import INTEGER, DateTime, Enum
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.models.base import Base
-from app.enums.personal_id_type import PersonalIdType
-from app.utils.datetime import now_utc
 
 
 class PersonalIdTypeEntity(Base):

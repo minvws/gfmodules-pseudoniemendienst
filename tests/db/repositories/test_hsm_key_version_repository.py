@@ -1,10 +1,11 @@
 import uuid
 from datetime import timedelta
 
+from gfprsshared.utils.datetime import now_utc
+
 from app.db.models.organization import OrganizationEntity
 from app.db.repositories.hsm_key_version_repository import HsmKeyVersionRepository
 from app.db.session import DbSession
-from app.utils.datetime import now_utc
 
 
 def test_get_active_versions_should_return_active_versions(

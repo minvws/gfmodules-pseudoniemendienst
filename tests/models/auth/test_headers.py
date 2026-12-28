@@ -1,11 +1,10 @@
 import pytest
 from fastapi import Request
+from gfprsshared.models.auth.data import AuthorizationScope
+from gfprsshared.models.auth.headers import AuthHeaders
+from gfprsshared.models.external_id import ExternalId
 from pydantic import ValidationError
 from starlette.datastructures import Headers
-
-from app.models.auth.data import AuthorizationScope
-from app.models.auth.headers import AuthHeaders
-from app.models.external_id import ExternalId
 
 
 def test_model_validate_with_valid_data(

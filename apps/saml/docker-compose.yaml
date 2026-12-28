@@ -1,0 +1,24 @@
+services:
+  saml:
+    image: gfmodules-pseudoniemendienst-saml
+    container_name: gfmodules-pseudoniemendienst-saml
+    build:
+      context: ../..
+      args:
+        NEW_UID: ${NEW_UID:-1000}
+        NEW_GID: ${NEW_GID:-1000}
+      dockerfile: apps/saml/docker/Dockerfile
+      target: dev
+    volumes:
+      - ../../apps/saml:/src/apps/saml
+      - ../../libs:/src/libs
+      - ../../secrets:/usr/local/secrets
+    ports:
+      - 6506:6506
+    networks:
+      - prs
+
+networks:
+  prs:
+    external: true
+    name: prs

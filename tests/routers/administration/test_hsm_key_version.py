@@ -2,14 +2,14 @@ from datetime import timedelta
 from uuid import uuid4
 
 import pytest
+from gfprsshared.models.auth.data import AuthorizationScope
+from gfprsshared.models.external_id import ExternalId
+from gfprsshared.utils.datetime import now_utc
 from starlette.testclient import TestClient
 
 from app.db.models.hsm_key_versions import HsmKeyVersionEntity
 from app.db.models.organization import OrganizationEntity
 from app.db.session import DbSession
-from app.models.auth.data import AuthorizationScope
-from app.models.external_id import ExternalId
-from app.utils.datetime import now_utc
 
 
 def test_post_key_version_should_create_new_version(
